@@ -22,7 +22,7 @@ func (prop *Properties) Teams() []*team.Properties {
 	defer prop.teamsMu.RUnlock()
 
 	if prop.teams == nil {
-		panic("teams map is nil")
+		panic("field 'teams' isn't initialized")
 	}
 
 	var teams []*team.Properties
@@ -39,7 +39,7 @@ func (prop *Properties) TeamByMemberXUID(xuid string) *team.Properties {
 	defer prop.playerTeamMu.RUnlock()
 
 	if prop.playerTeam == nil {
-		panic("field 'playerTeam' is nil")
+		panic("field 'playerTeam' isn't initialized")
 	}
 
 	tid, ok := prop.playerTeam[xuid]
@@ -51,7 +51,7 @@ func (prop *Properties) TeamByMemberXUID(xuid string) *team.Properties {
 	defer prop.teamsMu.RUnlock()
 
 	if prop.teams == nil {
-		panic("field 'teams' is nil")
+		panic("field 'teams' isn't initialized")
 	}
 
 	if t, ok := prop.teams[tid]; !ok {
@@ -65,11 +65,19 @@ func (prop *Properties) TeamByMemberXUID(xuid string) *team.Properties {
 // It is used to determine the number of players per team in a match.
 // It is set during the pre-setup phase of a match.
 func (prop *Properties) TeamSize() team.Size {
+	if prop.tz == nil {
+		panic("field 'tz' isn't initialized")
+	}
+
+	// Just make sure the team size is set into the range of defined constants.
 	tz := team.Size(prop.tz.Load())
+	// Validate the team size against the defined constants
+	// and ensure it is within the allowed range.
 	if team.SizeFFA > tz {
 		panic("team size is too small")
 	}
 
+	// Ensure the team size does not exceed the maximum defined size.
 	if tz > team.Size5v5 {
 		panic("team size is too large")
 	}
