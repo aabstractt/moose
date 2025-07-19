@@ -3,62 +3,21 @@ package match
 import (
 	"github.com/aabstractt/moose/team"
 	"go.uber.org/atomic"
+	"strconv"
 	"sync"
 )
 
+// A bit of explication about how the teams will work if the players hasn't been assigned to a team yet:
+// - The participant can create their own team, which will be assigned to them.
+// - The participant can join an existing team, which will be assigned to them.
+// - When the match state change to 'started', all players without a team will be assigned to a team automatically.
+// - before the match starts, I will to ensure about the access to participant access because their cannot be accessed without a team.
+// ush but I need access to some properties of the participant, like their no-clean countdown, kills and deaths during the arena-ffa
+// maybe this can be fixed creating a "tracker" for the participant, which will be used to track their kills and deaths during the arena-ffa
+// and a countdown package with the countdown's available at the match.
+
 type Properties struct {
-	teamsMu sync.RWMutex
-	teams   map[uint16]*team.Properties // Map of teams indexed by their ID
-
-	playerTeamMu sync.RWMutex
-	playerTeam   map[string]uint16 // Map of teams indexed by player XUID and their team ID
-
 	tz *atomic.Uint32 // Team size for the pre-setup phase, using atomic for thread-safe access
-}
-
-// Teams returns a slice of all teams in the match.
-func (prop *Properties) Teams() []*team.Properties {
-	prop.teamsMu.RLock()
-	defer prop.teamsMu.RUnlock()
-
-	if prop.teams == nil {
-		panic("field 'teams' isn't initialized")
-	}
-
-	var teams []*team.Properties
-	for _, t := range prop.teams {
-		teams = append(teams, t)
-	}
-
-	return teams
-}
-
-// TeamByMemberXUID returns the team properties for a given player XUID.
-func (prop *Properties) TeamByMemberXUID(xuid string) *team.Properties {
-	prop.playerTeamMu.RLock()
-	defer prop.playerTeamMu.RUnlock()
-
-	if prop.playerTeam == nil {
-		panic("field 'playerTeam' isn't initialized")
-	}
-
-	tid, ok := prop.playerTeam[xuid]
-	if !ok {
-		return nil
-	}
-
-	prop.teamsMu.RLock()
-	defer prop.teamsMu.RUnlock()
-
-	if prop.teams == nil {
-		panic("field 'teams' isn't initialized")
-	}
-
-	if t, ok := prop.teams[tid]; !ok {
-		return nil
-	} else {
-		return t
-	}
 }
 
 // TeamSize returns the team size for the pre-setup.
@@ -66,20 +25,21 @@ func (prop *Properties) TeamByMemberXUID(xuid string) *team.Properties {
 // It is set during the pre-setup phase of a match.
 func (prop *Properties) TeamSize() team.Size {
 	if prop.tz == nil {
-		panic("field 'tz' isn't initialized")
+		panic("match/properties: TeamSize() called before initialization")
 	}
 
+	v := prop.tz.Load()
 	// Just make sure the team size is set into the range of defined constants.
-	tz := team.Size(prop.tz.Load())
+	tz := team.Size(v)
 	// Validate the team size against the defined constants
 	// and ensure it is within the allowed range.
 	if team.SizeFFA > tz {
-		panic("team size is too small")
+		panic("match/properties: TeamSize() called with invalid team size: " + strconv.Itoa(int(tz)))
 	}
 
 	// Ensure the team size does not exceed the maximum defined size.
 	if tz > team.Size5v5 {
-		panic("team size is too large")
+		panic("match/properties: TeamSize() called with team size greater than maximum defined size: " + strconv.Itoa(int(tz)))
 	}
 
 	return tz
@@ -100,9 +60,7 @@ var (
 func Current() *Properties {
 	once.Do(func() {
 		current = &Properties{
-			teams:      make(map[uint16]*team.Properties),
-			playerTeam: make(map[string]uint16),
-			tz:         atomic.NewUint32(uint32(team.SizeFFA)),
+			tz: atomic.NewUint32(uint32(team.SizeFFA)),
 		}
 	})
 
