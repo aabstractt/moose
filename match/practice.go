@@ -2,6 +2,7 @@ package match
 
 import (
 	"github.com/aabstractt/moose"
+	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/participant"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/chat"
@@ -88,18 +89,39 @@ func (prac *Practice) ToggleEnabled() {
 // If the player leaves the practice mode, they will be teleported to the spawn world.
 func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
 	var (
-		broadcastMsg    string
-		senderNotifyMsg string
-		dest            *world.World
+		msgToBroadcast lang.MessageAsset
+		msgToSender    lang.MessageAsset
+		dest           *world.World
 	)
 	if oldTxt.World() == moose.PracticeWorld {
-		broadcastMsg = "<dark_aqua>" + p.Name() + "</dark_aqua> <yellow>has left the <dark_aqua>Practice Mode</dark_aqua>!</yellow>"
-		senderNotifyMsg = "<yellow>You have left the <dark_aqua>Practice Mode</dark_aqua>!</yellow>"
+		msgToBroadcast = lang.PracticePlayerLeft
+		msgToSender = lang.PracticeLeftSuccess
 		dest = moose.SpawnWorld
 	} else {
-		broadcastMsg = "<dark_aqua>" + p.Name() + "</dark_aqua> <yellow>has joined to the <dark_aqua>Practice Mode</dark_aqua>!</yellow>"
-		senderNotifyMsg = "<yellow>You have joined to the <dark_aqua>Practice Mode</dark_aqua>!</yellow>"
+		msgToBroadcast = lang.PracticePlayerJoined
+		msgToSender = lang.PracticeJoinedSuccess
 		dest = moose.PracticeWorld
+	}
+
+	// Count the number of players in the provided transaction.
+	countWorldPlayers := func(tx *world.Tx) int {
+		count := 0
+		for range tx.Players() {
+			count++
+		}
+
+		return count
+	}
+
+	var counter int
+	// Count the online players from the old transaction if the destination is the spawn world,
+	// this is because the old transaction is from the practice world,
+	// and we want to count the players in the practice world.
+	// Also, we need do this before the new transaction gets executed,
+	// because when the new is executed, the old is already closed,
+	// and we can't count the players in the old transaction.
+	if dest == moose.SpawnWorld {
+		counter = countWorldPlayers(oldTxt)
 	}
 
 	// Remove the player from the old world using the old transaction provided by
@@ -109,24 +131,37 @@ func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
 	// The world going to queue a new transaction to add the player to the new world.
 	// This is done to ensure the player is added to the new world after the old world
 	dest.Exec(func(newTx *world.Tx) {
-		newTx.AddEntity(p.H())
+		newPlayer, ok := newTx.AddEntity(p.H()).(*player.Player)
+		if !ok {
+			panic("match/practice: Submit failed to add player to new world transaction")
+		}
 
 		if dest == moose.PracticeWorld {
-			participant.GivePracticeAttributes(p)
-			p.Teleport(prac.RandomSpawn(oldTxt))
+			participant.GivePracticeAttributes(newPlayer)
+			newPlayer.Teleport(prac.RandomSpawn(newTx))
+
+			// Count the online players from the new transaction,
+			// this is because the new transaction is from the practice world,
+			// and we want to count the players in the practice world.
+			counter = countWorldPlayers(newTx)
 		} else {
-			p.Teleport(dest.Spawn().Vec3Centre())
+			newPlayer.Teleport(dest.Spawn().Vec3Centre())
+		}
+
+		prefix := lang.PracticePrefix.Build()
+		p.Message(prefix + msgToSender.Build())
+
+		_, err := chat.Global.WriteString(prefix + msgToBroadcast.Build(p.Name(), counter))
+		if err != nil {
+			panic("match/practice: Quit failed to send message: " + err.Error())
 		}
 	})
-
-	_, err := chat.Global.WriteString(moose.Prefix() + broadcastMsg)
-	if err != nil {
-		panic("match/practice: Quit failed to send message: " + err.Error())
-	}
-
-	p.Message(moose.Prefix() + senderNotifyMsg)
 }
 
+// RandomSpawn returns a random spawn point in the practice world.
+// It generates random coordinates within the world size and ensures the spawn point is above the highest block at that position.
+// The coordinates are adjusted to be in the center of a block, and the y-coordinate is set to be just above the highest block at that position.
+// The function uses the provided transaction to access the world data and determine the highest block at the generated coordinates.
 func (prac *Practice) RandomSpawn(tx *world.Tx) mgl64.Vec3 {
 	worldSize := prac.WorldSize()
 
