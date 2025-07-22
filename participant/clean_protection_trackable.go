@@ -6,27 +6,27 @@ import (
 	"time"
 )
 
-type NoCleanTrackable struct {
+type CleanProtectionTrackable struct {
 	expiresAt time.Time // expiresAt is the time when the no-clean effect expires.
 }
 
-func (nct *NoCleanTrackable) Running() bool {
+func (nct *CleanProtectionTrackable) Running() bool {
 	return !nct.expiresAt.IsZero() && time.Now().Before(nct.expiresAt)
 }
 
-func (nct *NoCleanTrackable) Start() {
+func (nct *CleanProtectionTrackable) Start() {
 	nct.expiresAt = time.Now().Add(30 * time.Second) // Set a default duration for no-clean effect.
 }
 
-func (nct *NoCleanTrackable) Stop() {
+func (nct *CleanProtectionTrackable) Stop() {
 	nct.expiresAt = time.Time{} // Reset the expiresAt to zero time when no-clean is stopped.
 }
 
-func (nct *NoCleanTrackable) Remaining() time.Duration {
+func (nct *CleanProtectionTrackable) Remaining() time.Duration {
 	return nct.expiresAt.Sub(time.Now()) // Returns the remaining time for the no-clean effect.
 }
 
-func (nct *NoCleanTrackable) HandleHurtAsVictim(victim, attacker *player.Player, fire bool) bool {
+func (nct *CleanProtectionTrackable) HandleHurtAsVictim(victim, attacker *player.Player, fire bool) bool {
 	if !nct.Running() {
 		return false // If no-clean is not active, do nothing.
 	}
@@ -40,7 +40,7 @@ func (nct *NoCleanTrackable) HandleHurtAsVictim(victim, attacker *player.Player,
 	return true
 }
 
-func (nct *NoCleanTrackable) HandleHurtAsAttacker(attacker *player.Player) {
+func (nct *CleanProtectionTrackable) HandleHurtAsAttacker(attacker *player.Player) {
 	if !nct.Running() {
 		return // If no-clean is not active, do nothing.
 	}

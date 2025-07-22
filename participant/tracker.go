@@ -20,7 +20,8 @@ type Tracker struct {
 	ffaKills  *atomic.Int64
 	ffaDeaths *atomic.Int64
 
-	cleanTrackable *NoCleanTrackable
+	cleanProtTrackable *CleanProtectionTrackable
+	dndTrackable       *DoNotDisturbTrackable
 }
 
 // XUID returns the XUID of the participant.
@@ -86,13 +87,21 @@ func (t *Tracker) IncrementFFADeaths() {
 	t.ffaDeaths.Add(1)
 }
 
-// NoCleanTrackable returns the NoCleanTrackable for the participant, if it exists.
-func (t *Tracker) NoCleanTrackable() *NoCleanTrackable {
-	if t.cleanTrackable == nil {
-		panic("participant/tracker: NoCleanTrackable called on a tracker without 'cleanTrackable' initialized")
+// CleanProtectionTrackable returns the CleanProtectionTrackable for the participant, if it exists.
+func (t *Tracker) CleanProtectionTrackable() *CleanProtectionTrackable {
+	if t.cleanProtTrackable == nil {
+		panic("participant/tracker: CleanProtectionTrackable called on a tracker without 'cleanProtTrackable' initialized")
 	}
 
-	return t.cleanTrackable
+	return t.cleanProtTrackable
+}
+
+func (t *Tracker) DoNotDisturbTrackable() *DoNotDisturbTrackable {
+	if t.dndTrackable == nil {
+		panic("participant/tracker: DoNotDisturbTrackable called on a tracker without 'dndTrackable' initialized")
+	}
+
+	return t.dndTrackable
 }
 
 var (
@@ -125,6 +134,9 @@ func Store(p *player.Player) *Tracker {
 		offline:   atomic.NewBool(false),
 		ffaKills:  atomic.NewInt64(0),
 		ffaDeaths: atomic.NewInt64(0),
+
+		cleanProtTrackable: &CleanProtectionTrackable{},
+		dndTrackable:       &DoNotDisturbTrackable{},
 	}
 
 	values[p.XUID()] = t

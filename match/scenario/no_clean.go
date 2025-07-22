@@ -23,7 +23,7 @@ func (nc *NoClean) HandleHurt(vic *player.Player, ctx *context.HurtContext) {
 
 	prac := match.Current().Practice()
 	if prac == nil {
-		panic("match/scenario/no_clean: HandleHurt called with nil practice in HurtContext")
+		panic("scenario/no_clean: HandleHurt called with nil practice in HurtContext")
 	}
 
 	// Check if the no-clean setting is enabled in the practice mode.
@@ -40,16 +40,16 @@ func (nc *NoClean) HandleHurt(vic *player.Player, ctx *context.HurtContext) {
 
 	vicParticipant := participant.ByXUID(vic.XUID())
 	if vicParticipant == nil {
-		panic("match/scenario/no_clean: HandleHurt called with nil participant for victim in HurtContext")
+		panic("scenario/no_clean: HandleHurt called with nil participant for victim in HurtContext")
 	}
 
 	src := ctx.Source()
 	if src == nil {
-		panic("match/scenario/no_clean: HandleHurt called with nil source in HurtContext")
+		panic("scenario/no_clean: HandleHurt called with nil source in HurtContext")
 	}
 
 	attacker := context.AttackerFromSource(src)
-	if vicParticipant.NoCleanTrackable().HandleHurtAsVictim(vic, attacker, src.Fire()) {
+	if vicParticipant.CleanProtectionTrackable().HandleHurtAsVictim(vic, attacker, src.Fire()) {
 		ctx.Cancel()
 		return
 	}
@@ -63,7 +63,7 @@ func (nc *NoClean) HandleHurt(vic *player.Player, ctx *context.HurtContext) {
 		panic("scenario/no_clean: HandleHurt called with nil participant for attacker in HurtContext")
 	}
 
-	attackerParticipant.NoCleanTrackable().HandleHurtAsAttacker(attacker)
+	attackerParticipant.CleanProtectionTrackable().HandleHurtAsAttacker(attacker)
 }
 
 func (nc *NoClean) HandleDeath(vic *player.Player, ctx *context.DeathContext) {
@@ -99,7 +99,7 @@ func (nc *NoClean) HandleDeath(vic *player.Player, ctx *context.DeathContext) {
 	}
 
 	killer.Message(lang.ScenarioNoCleanGivenProtection.Build())
-	part.NoCleanTrackable().Start()
+	part.CleanProtectionTrackable().Start()
 }
 
 func Inject() {

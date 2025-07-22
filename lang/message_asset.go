@@ -18,6 +18,19 @@ var (
 	ScenarioNoCleanPlayerLossProtection = newMessageAsset("scenario.no_clean.player_loss_protection")
 	ScenarioNoCleanGivenProtection      = newMessageAsset("scenario.no_clean.given_protection")
 
+	ScenarioDoNotDisturbSuccessLinked = newMessageAsset(
+		"scenario.do_not_disturb.success_linked",
+		"player",
+	)
+	ScenarioDoNotDisturbVictimCannotBeAttacked = newMessageAsset(
+		"scenario.do_not_disturb.victim_cannot_be_attacked",
+		"player",
+	)
+	ScenarioDoNotDisturbCannotAttack = newMessageAsset(
+		"scenario.do_not_disturb.cannot_attack",
+		"player",
+	)
+
 	PracticeJoinedSuccess = newMessageAsset(
 		"practice.joined_success",
 	)
