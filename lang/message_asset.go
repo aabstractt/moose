@@ -16,6 +16,7 @@ var (
 		"player",
 	)
 	ScenarioNoCleanPlayerLossProtection = newMessageAsset("scenario.no_clean.player_loss_protection")
+	ScenarioNoCleanGivenProtection      = newMessageAsset("scenario.no_clean.given_protection")
 
 	PracticeJoinedSuccess = newMessageAsset(
 		"practice.joined_success",

@@ -97,7 +97,8 @@ func (nc *NoClean) HandleDeath(vic *player.Player, ctx *context.DeathContext) {
 		panic("scenario/no_clean: HandleDeath called with nil participant for killer in DeathContext")
 	}
 
-	part.NoCleanTrackable().ToggleNoClean()
+	killer.Message(lang.ScenarioNoCleanGivenProtection.Build())
+	part.NoCleanTrackable().Start()
 }
 
 func Inject() {

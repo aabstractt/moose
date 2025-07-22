@@ -14,12 +14,12 @@ func (nct *NoCleanTrackable) Running() bool {
 	return !nct.expiresAt.IsZero() && time.Now().Before(nct.expiresAt)
 }
 
-func (nct *NoCleanTrackable) ToggleNoClean() {
-	if nct.Running() {
-		nct.expiresAt = time.Now()
-	} else {
-		nct.expiresAt = time.Now().Add(30 * time.Second) // Set a default duration for no-clean effect.
-	}
+func (nct *NoCleanTrackable) Start() {
+	nct.expiresAt = time.Now().Add(30 * time.Second) // Set a default duration for no-clean effect.
+}
+
+func (nct *NoCleanTrackable) Stop() {
+	nct.expiresAt = time.Time{} // Reset the expiresAt to zero time when no-clean is stopped.
 }
 
 func (nct *NoCleanTrackable) Remaining() time.Duration {
@@ -50,5 +50,5 @@ func (nct *NoCleanTrackable) HandleHurtAsAttacker(attacker *player.Player) {
 	}
 
 	attacker.Message(lang.ScenarioNoCleanPlayerLossProtection.Build())
-	nct.expiresAt = time.Time{}
+	nct.Stop()
 }
