@@ -16,8 +16,8 @@ type NoClean struct {
 	set *Setting
 }
 
-func (nc *NoClean) HandleHurt(vic *player.Player, ctx *context.HurtContext) {
-	if ctx.Cancelled() || vic.Tx().World() == moose.SpawnWorld {
+func (nc *NoClean) HandleHurt(victim *player.Player, ctx *context.HurtContext) {
+	if ctx.Cancelled() || victim.Tx().World() == moose.SpawnWorld {
 		return // If the player is in the spawn world, do not apply no-clean protection.
 	}
 
@@ -28,7 +28,7 @@ func (nc *NoClean) HandleHurt(vic *player.Player, ctx *context.HurtContext) {
 
 	// Check if the no-clean setting is enabled in the practice mode.
 	var enabled bool
-	if vic.Tx().World() == moose.PracticeWorld {
+	if victim.Tx().World() == moose.PracticeWorld {
 		enabled = prac.NoCleanEnabled()
 	} else {
 		enabled = nc.set.Enabled()
@@ -38,18 +38,18 @@ func (nc *NoClean) HandleHurt(vic *player.Player, ctx *context.HurtContext) {
 		return // If no-clean is not enabled, do nothing.
 	}
 
-	vicParticipant := participant.ByXUID(vic.XUID())
-	if vicParticipant == nil {
-		panic("scenario/no_clean: HandleHurt called with nil participant for victim in HurtContext")
-	}
-
 	src := ctx.Source()
 	if src == nil {
 		panic("scenario/no_clean: HandleHurt called with nil source in HurtContext")
 	}
 
+	victimParticipant := participant.ByXUID(victim.XUID())
+	if victimParticipant == nil {
+		panic("scenario/no_clean: HandleHurt called with nil participant for victim in HurtContext")
+	}
+
 	attacker := context.AttackerFromSource(src)
-	if vicParticipant.CleanProtectionTrackable().HandleHurtAsVictim(vic, attacker, src.Fire()) {
+	if victimParticipant.CleanProtectionTrackable().HandleHurtAsVictim(victim, attacker, src.Fire()) {
 		ctx.Cancel()
 		return
 	}
