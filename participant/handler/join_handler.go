@@ -1,7 +1,9 @@
 package handler
 
 import (
+	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/participant"
+	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/scoreboard"
 	"github.com/df-mc/dragonfly/server/world"
@@ -24,8 +26,7 @@ func (joinHandler) HandleJoin(p *player.Player, tx world.Tx) {
 	}
 
 	// Teleport the player to default spawn
-	p.Teleport(tx.World().Spawn().Vec3())
-
+	p.Teleport(moose.SpawnWorld.Spawn().Vec3())
 	p.Inventory().Clear()
 
 	go func() {
@@ -41,16 +42,21 @@ func (joinHandler) HandleJoin(p *player.Player, tx world.Tx) {
 			board := scoreboard.New("<red><b>Warfine</b></red> <gray>-</gray> <white>UHC</white>")
 			board.RemovePadding()
 
+			p.SendScoreboard(board)
+
 			// Update the scoreboard for the participant
 		}
 	}()
 }
 
-func Inject() {
+func Inject(srv *server.Server) {
+	for p := range srv.Accept() {
+		apply(p)
+	}
 	// TODO: Register all handlers at cache
 }
 
-func Apply(p *player.Player) {
+func apply(p *player.Player) {
 	defer func() {
 		err := recover()
 		if err == nil {

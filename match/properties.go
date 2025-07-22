@@ -17,7 +17,17 @@ import (
 // and a countdown package with the countdown's available at the match.
 
 type Properties struct {
-	tz *atomic.Uint32 // Team size for the pre-setup phase, using atomic for thread-safe access
+	prac *Practice      // Practice properties for the match, used in practice mode
+	tz   *atomic.Uint32 // Team size for the pre-setup phase, using atomic for thread-safe access
+}
+
+// Practice returns the practice properties for the match.
+func (prop *Properties) Practice() *Practice {
+	if prop.prac == nil {
+		panic("match/properties: Practice called on a Properties without 'prac' initialized")
+	}
+
+	return prop.prac
 }
 
 // TeamSize returns the team size for the pre-setup.
@@ -60,7 +70,8 @@ var (
 func Current() *Properties {
 	once.Do(func() {
 		current = &Properties{
-			tz: atomic.NewUint32(uint32(team.SizeFFA)),
+			prac: nil,
+			tz:   atomic.NewUint32(uint32(team.SizeFFA)),
 		}
 	})
 
