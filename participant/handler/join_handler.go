@@ -3,18 +3,18 @@ package handler
 import (
 	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/participant"
+	peex "github.com/aabstractt/peex/player"
 	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/scoreboard"
 	"github.com/df-mc/dragonfly/server/world"
-	"log/slog"
 	"time"
 	_ "unsafe" // For go:linkname
 )
 
 type joinHandler struct{}
 
-func (joinHandler) HandleJoin(p *player.Player, tx world.Tx) {
+func (joinHandler) HandleJoin(p *player.Player) {
 	data := data_from_entity_handle(p.H())
 	if data == nil {
 		panic("participant/handler: HandleJoin called with nil data")
@@ -23,6 +23,8 @@ func (joinHandler) HandleJoin(p *player.Player, tx world.Tx) {
 	t := participant.ByXUID(p.XUID())
 	if t == nil {
 		t = participant.Store(p)
+	} else {
+		t.ToggleOffline()
 	}
 
 	// Teleport the player to default spawn
@@ -50,22 +52,13 @@ func (joinHandler) HandleJoin(p *player.Player, tx world.Tx) {
 }
 
 func Inject(srv *server.Server) {
+	peex.JoinRegistry().Store(joinHandler{})
+	peex.QuitRegistry().Store(quitHandler{})
+	peex.HurtRegistry().Store(hurtHandler{})
+
 	for p := range srv.Accept() {
-		apply(p)
+		peex.Inject(srv, p)
 	}
-	// TODO: Register all handlers at cache
-}
-
-func apply(p *player.Player) {
-	defer func() {
-		err := recover()
-		if err == nil {
-			return
-		}
-
-		p.Disconnect("<red>An error occurred while joining the game. Please try again later.</red>")
-		slog.Error("[Player - %s] Error applying participant handler: %v", p.Name(), err)
-	}()
 }
 
 //go:linkname data_from_entity_handle github.com/df-mc/dragonfly/server/world.(*EntityHandle).data

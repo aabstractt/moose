@@ -19,6 +19,8 @@ type Tracker struct {
 
 	ffaKills  *atomic.Int64
 	ffaDeaths *atomic.Int64
+
+	cleanTrackable *NoCleanTrackable
 }
 
 // XUID returns the XUID of the participant.
@@ -38,6 +40,14 @@ func (t *Tracker) Offline() bool {
 	}
 
 	return t.offline.Load()
+}
+
+func (t *Tracker) ToggleOffline() {
+	if t.offline == nil {
+		panic("participant/tracker: ToggleOffline called on a tracker without 'offline' initialized")
+	}
+
+	t.offline.Store(!t.offline.Load())
 }
 
 // FFAKills returns the number of kills in FFA mode.
@@ -74,6 +84,15 @@ func (t *Tracker) IncrementFFADeaths() {
 	}
 
 	t.ffaDeaths.Add(1)
+}
+
+// NoCleanTrackable returns the NoCleanTrackable for the participant, if it exists.
+func (t *Tracker) NoCleanTrackable() *NoCleanTrackable {
+	if t.cleanTrackable == nil {
+		panic("participant/tracker: NoCleanTrackable called on a tracker without 'cleanTrackable' initialized")
+	}
+
+	return t.cleanTrackable
 }
 
 var (
