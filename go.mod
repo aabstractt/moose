@@ -3,9 +3,10 @@ module github.com/aabstractt/moose
 go 1.24.4
 
 require (
-	github.com/aabstractt/peex v0.0.0-20250722013001-acb95e3d5d73
+	github.com/aabstractt/peex v0.0.0-20250722092158-568f0e9c54f5
 	github.com/df-mc/dragonfly v0.10.5
 	github.com/go-gl/mathgl v1.2.0
+	github.com/pelletier/go-toml v1.9.5
 	go.uber.org/atomic v1.11.0
 )
 

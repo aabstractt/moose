@@ -5,7 +5,8 @@ import (
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/participant"
-	peex "github.com/aabstractt/peex/player"
+	"github.com/aabstractt/peex"
+	peexPlayer "github.com/aabstractt/peex/player"
 	"github.com/aabstractt/peex/player/context"
 	"github.com/df-mc/dragonfly/server/player"
 	"go.uber.org/atomic"
@@ -16,7 +17,7 @@ type NoClean struct {
 }
 
 func (nc *NoClean) HandleHurt(vic *player.Player, ctx *context.HurtContext) {
-	if vic.Tx().World() == moose.SpawnWorld {
+	if ctx.Cancelled() || vic.Tx().World() == moose.SpawnWorld {
 		return // If the player is in the spawn world, do not apply no-clean protection.
 	}
 
@@ -108,6 +109,6 @@ func Inject() {
 		description: lang.ScenarioNoCleanDescription.BuildMany(),
 		enabled:     &atomic.Bool{},
 	}}
-	peex.DeathRegistry().Store(nc)
-	peex.HurtRegistry().Store(nc)
+	peexPlayer.DeathRegistry().Store(nc, peex.NormalPriority)
+	peexPlayer.HurtRegistry().Store(nc, peex.NormalPriority)
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"github.com/aabstractt/moose"
+	"github.com/aabstractt/moose/lang"
 	mcmd "github.com/aabstractt/moose/match/cmd"
 	"github.com/aabstractt/moose/match/scenario"
 	phandler "github.com/aabstractt/moose/participant/handler"
@@ -15,6 +16,8 @@ import (
 )
 
 func main() {
+	lang.AdjustInternal()
+
 	slog.SetLogLoggerLevel(slog.LevelDebug)
 	chat.Global.Subscribe(chat.StdoutSubscriber{})
 	conf, err := readConfig(slog.Default())

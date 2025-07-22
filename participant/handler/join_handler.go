@@ -3,21 +3,24 @@ package handler
 import (
 	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/participant"
-	peex "github.com/aabstractt/peex/player"
+	"github.com/aabstractt/peex"
+	peexPlayer "github.com/aabstractt/peex/player"
 	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/scoreboard"
 	"github.com/df-mc/dragonfly/server/world"
+	"reflect"
 	"time"
-	_ "unsafe" // For go:linkname
 )
 
 type joinHandler struct{}
 
 func (joinHandler) HandleJoin(p *player.Player) {
-	data := data_from_entity_handle(p.H())
-	if data == nil {
-		panic("participant/handler: HandleJoin called with nil data")
+	data := dataFromEntityHandle(p.H())
+	// If the data is an empty EntityData, panic
+	// This means that the EntityHandle does not have the 'data' field set
+	if data == (world.EntityData{}) {
+		panic("participant/handler: dataFromEntityHandle cannot find 'data' field in EntityHandle for player " + p.Name())
 	}
 
 	t := participant.ByXUID(p.XUID())
@@ -52,14 +55,23 @@ func (joinHandler) HandleJoin(p *player.Player) {
 }
 
 func Inject(srv *server.Server) {
-	peex.JoinRegistry().Store(joinHandler{})
-	peex.QuitRegistry().Store(quitHandler{})
-	peex.HurtRegistry().Store(hurtHandler{})
+	peexPlayer.JoinRegistry().Store(joinHandler{}, peex.NormalPriority)
+	peexPlayer.QuitRegistry().Store(quitHandler{}, peex.NormalPriority)
 
 	for p := range srv.Accept() {
-		peex.Inject(srv, p)
+		peexPlayer.Inject(srv, p)
 	}
 }
 
-//go:linkname data_from_entity_handle github.com/df-mc/dragonfly/server/world.(*EntityHandle).data
-func data_from_entity_handle(*world.EntityHandle) *world.EntityData
+// dataFromEntityHandle retrieves the EntityData from the EntityHandle.
+func dataFromEntityHandle(h *world.EntityHandle) world.EntityData {
+	field := reflect.ValueOf(h).Elem().FieldByName("data")
+	if !field.IsValid() || field.IsNil() {
+		var zero world.EntityData
+		return zero
+	} else if v, ok := field.Interface().(world.EntityData); ok {
+		return v
+	}
+
+	panic("participant/handler: dataFromEntityHandle cannot find 'data' field as world.EntityData in EntityHandle")
+}
