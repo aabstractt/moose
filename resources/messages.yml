@@ -1,0 +1,25 @@
+defaults:
+  no_clean_prefix: "&c[No Clean]"
+  practice_prefix: "&1&lPractice &8»&r"
+  prefix: "&1&lWarfine&r&fUHC &8&l»&r"
+
+practice:
+  joined_success: "<!defaults.practice_prefix> &aYou have been teleported to the practice arena!"
+  player_joined: "<!defaults.practice_prefix> &9<player>&f has joined the practice arena! &8(&e<online_count>&f players&8)"
+
+  leave_success: "<!defaults.practice_prefix> &cYou have been teleported out of the practice arena!"
+  player_left: "<!defaults.practice_prefix> &9<player>&f has left the practice arena! &8(&e<online_count>&f players&8)"
+
+scenario:
+  no_clean:
+    victim_under_protection: "<!defaults.no_clean_prefix> &cYou cannot attack &f<player>&c while they are under clean protection!"
+    player_loss_protection: "<!defaults.no_clean_prefix> &cYou have lost your clean protection!"
+    gived_clean_protection: "<!defaults.no_clean_prefix> &aYou have been given clean protection for &e5 seconds&f!"
+
+    display_name: "&cNo Clean"
+    description:
+      - "&fWhen you kill a player, your clean protection"
+      - "&fwill be enabled for &e5 seconds&f."
+      - "&fDuring this time, you will not take"
+      - "&fdamage from other players and"
+      - "&fthe fire damage will be removed from you."

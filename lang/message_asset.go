@@ -9,6 +9,14 @@ var (
 	PracticePrefix = newMessageAsset("practice.prefix")
 	Prefix         = newMessageAsset("prefix")
 
+	ScenarioNoCleanDisplayName           = newMessageAsset("scenario.no_clean.display_name")
+	ScenarioNoCleanDescription           = newMessageAsset("scenario.no_clean.description")
+	ScenarioNoCleanVictimUnderProtection = newMessageAsset(
+		"scenario.no_clean.victim_under_protection",
+		"player",
+	)
+	ScenarioNoCleanPlayerLossProtection = newMessageAsset("scenario.no_clean.player_loss_protection")
+
 	PracticeJoinedSuccess = newMessageAsset(
 		"practice.joined_success",
 	)
@@ -58,6 +66,7 @@ var (
 		"&t",
 		"&u",
 	}
+	defaultMissingKey = Colour("&f<Missing key '&a%s&f'>")
 )
 
 type MessageAsset struct {
@@ -74,12 +83,12 @@ func newMessageAsset(msgKey string, params ...string) MessageAsset {
 
 func (msgAsset MessageAsset) Build(replacements ...any) string {
 	if registry == nil {
-		panic("lang/message_asset: assets map is nil, ensure it is initialized before using MessageAsset")
+		panic("lang/message_asset: resources map is nil, ensure it is initialized before using MessageAsset")
 	}
 
 	msg, ok := registry[msgAsset.path]
 	if !ok {
-		return "Fatal error: translation key not found: " + msgAsset.path
+		return defaultMissingKey
 	}
 
 	if len(msgAsset.params) > len(replacements) {
@@ -93,6 +102,29 @@ func (msgAsset MessageAsset) Build(replacements ...any) string {
 	}
 
 	return strings.NewReplacer(replacers...).Replace(msg)
+}
+
+func (msgAsset MessageAsset) BuildMany(replacements ...any) []string {
+	if len(replacements) == 0 {
+		return []string{msgAsset.Build()}
+	}
+
+	msg, ok := registry[msgAsset.path]
+	if !ok {
+		return []string{defaultMissingKey}
+	}
+
+	if len(msgAsset.params) > len(replacements) {
+		panic(fmt.Sprintf("lang/message_asset: not enough replacements provided for parameters. Expected %d, got %d", len(msgAsset.params), len(replacements)))
+	}
+
+	var replacers []string
+	for i, param := range msgAsset.params {
+		replacers = append(replacers, fmt.Sprintf("<%s>", param))
+		replacers = append(replacers, fmt.Sprint(replacements[i]))
+	}
+
+	return strings.Split("\n", strings.NewReplacer(replacers...).Replace(msg))
 }
 
 // minecraftReplacer and ansiReplacer are used to translate ANSI formatting codes to Minecraft formatting

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/aabstractt/moose"
 	mcmd "github.com/aabstractt/moose/match/cmd"
+	"github.com/aabstractt/moose/match/scenario"
 	phandler "github.com/aabstractt/moose/participant/handler"
 	tcmd "github.com/aabstractt/moose/team/cmd"
 	"github.com/df-mc/dragonfly/server"
@@ -34,12 +35,14 @@ func main() {
 		moose.PracticeWorld = w
 	}
 
-	// Inject the handlers for player
-	phandler.Inject(srv)
 	// Inject the match commands into the command system.
 	mcmd.Inject()
 	// Inject the team commands into the command system.
 	tcmd.Inject()
+	// Inject the scenario handlers into the peex registries
+	scenario.Inject()
+	// Inject the handlers for player
+	phandler.Inject(srv)
 }
 
 // readConfig reads the configuration from the config.toml file, or creates the

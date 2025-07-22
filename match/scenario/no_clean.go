@@ -1,0 +1,112 @@
+package scenario
+
+import (
+	"github.com/aabstractt/moose"
+	"github.com/aabstractt/moose/lang"
+	"github.com/aabstractt/moose/match"
+	"github.com/aabstractt/moose/participant"
+	peex "github.com/aabstractt/peex/player"
+	"github.com/aabstractt/peex/player/context"
+	"github.com/df-mc/dragonfly/server/player"
+	"go.uber.org/atomic"
+)
+
+type NoClean struct {
+	set *Setting
+}
+
+func (nc *NoClean) HandleHurt(vic *player.Player, ctx *context.HurtContext) {
+	if vic.Tx().World() == moose.SpawnWorld {
+		return // If the player is in the spawn world, do not apply no-clean protection.
+	}
+
+	prac := match.Current().Practice()
+	if prac == nil {
+		panic("match/scenario/no_clean: HandleHurt called with nil practice in HurtContext")
+	}
+
+	// Check if the no-clean setting is enabled in the practice mode.
+	var enabled bool
+	if vic.Tx().World() == moose.PracticeWorld {
+		enabled = prac.NoCleanEnabled()
+	} else {
+		enabled = nc.set.Enabled()
+	}
+
+	if !enabled {
+		return // If no-clean is not enabled, do nothing.
+	}
+
+	vicParticipant := participant.ByXUID(vic.XUID())
+	if vicParticipant == nil {
+		panic("match/scenario/no_clean: HandleHurt called with nil participant for victim in HurtContext")
+	}
+
+	src := ctx.Source()
+	if src == nil {
+		panic("match/scenario/no_clean: HandleHurt called with nil source in HurtContext")
+	}
+
+	attacker := context.AttackerFromSource(src)
+	if vicParticipant.NoCleanTrackable().HandleHurtAsVictim(vic, attacker, src.Fire()) {
+		ctx.Cancel()
+		return
+	}
+
+	if attacker == nil {
+		return
+	}
+
+	attackerParticipant := participant.ByXUID(attacker.XUID())
+	if attackerParticipant == nil {
+		panic("scenario/no_clean: HandleHurt called with nil participant for attacker in HurtContext")
+	}
+
+	attackerParticipant.NoCleanTrackable().HandleHurtAsAttacker(attacker)
+}
+
+func (nc *NoClean) HandleDeath(vic *player.Player, ctx *context.DeathContext) {
+	if vic.Tx().World() == moose.SpawnWorld {
+		panic("scenario/no_clean: HandleDeath called with player in spawn world")
+	}
+
+	prac := match.Current().Practice()
+	if prac == nil {
+		panic("scenario/no_clean: HandleDeath called with nil practice in DeathContext")
+	}
+
+	// Check if the no-clean setting is enabled in the practice mode.
+	var enabled bool
+	if vic.Tx().World() == moose.PracticeWorld {
+		enabled = prac.NoCleanEnabled()
+	} else {
+		enabled = nc.set.Enabled()
+	}
+
+	if !enabled {
+		return // If no-clean is not enabled, do nothing.
+	}
+
+	killer := ctx.Killer()
+	if killer == nil || killer.XUID() == vic.XUID() {
+		return // If the killer is nil or the killer is the player themselves, do nothing.
+	}
+
+	part := participant.ByXUID(killer.XUID())
+	if part == nil {
+		panic("scenario/no_clean: HandleDeath called with nil participant for killer in DeathContext")
+	}
+
+	part.NoCleanTrackable().ToggleNoClean()
+}
+
+func Inject() {
+	nc := &NoClean{&Setting{
+		name:        "NoClean",
+		displayName: lang.ScenarioNoCleanDisplayName.Build(),
+		description: lang.ScenarioNoCleanDescription.BuildMany(),
+		enabled:     &atomic.Bool{},
+	}}
+	peex.DeathRegistry().Store(nc)
+	peex.HurtRegistry().Store(nc)
+}

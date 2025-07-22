@@ -45,10 +45,10 @@ func (prac *Practice) ToggleDoNotDisturb() {
 	prac.doNotDisturb.Store(!prac.doNotDisturb.Load())
 }
 
-// NoClean returns whether the practice mode has no-clean enabled.
-func (prac *Practice) NoClean() bool {
+// NoCleanEnabled returns whether the practice mode has no-clean enabled.
+func (prac *Practice) NoCleanEnabled() bool {
 	if prac.noClean == nil {
-		panic("match/practice: NoClean called on a Practice without 'noClean' initialized")
+		panic("match/practice: NoCleanEnabled called on a Practice without 'noClean' initialized")
 	}
 
 	return prac.noClean.Load()
