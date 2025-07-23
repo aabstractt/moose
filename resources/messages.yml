@@ -23,3 +23,12 @@ scenario:
       - "&fDuring this time, you will not take"
       - "&fdamage from other players and"
       - "&fthe fire damage will be removed from you."
+
+
+board:
+  scenarios:
+    - '&e&l│&r &fScenarios:'
+    - '    &g<first-scenario>'
+    - '    &g<second-scenario>'
+    - '    &g<third-scenario>'
+    - '&g'

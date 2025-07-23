@@ -6,41 +6,125 @@ import (
 )
 
 type Border struct {
-	firstBorderShrinkAt time.Duration
-	initialBorderSize   *atomic.Uint32
+	firstShrinkAt time.Duration
+	nextShrinkAt  time.Time
+
+	initialSize *atomic.Uint32
+	currentSize *atomic.Uint32
+
+	injected *atomic.Bool
 }
 
-// FirstBorderShrinkAt returns the match time when the first border shrink will occur.
-func (b *Border) FirstBorderShrinkAt() time.Duration {
-	return b.firstBorderShrinkAt
+// Inject initializes the border properties for the match.
+func (b *Border) Inject() {
+	if b.injected == nil {
+		panic("match/border: Inject called on a Border without 'injected' initialized")
+	}
+
+	if b.injected.Load() {
+		panic("match/border: Inject called on a Border that is already injected")
+	}
+
+	b.nextShrinkAt = time.Now().Add(b.firstShrinkAt)
+	b.currentSize.Store(b.InitialSize())
+
+	b.injected.Store(true)
 }
 
-// SetFirstBorderShrinkAt sets the match time when the first border shrink will occur.
+// FirstShrinkAt returns the match time when the first border shrink will occur.
+func (b *Border) FirstShrinkAt() time.Duration {
+	return b.firstShrinkAt
+}
+
+// SetFirstShrinkAt sets the match time when the first border shrink will occur.
 // It panics if the duration is negative.
-func (b *Border) SetFirstBorderShrinkAt(d time.Duration) {
+func (b *Border) SetFirstShrinkAt(d time.Duration) {
 	if d < 0 {
-		panic("match/border: SetFirstBorderShrinkAt called with negative duration")
+		panic("match/border: SetFirstShrinkAt called with negative duration")
 	}
 
-	b.firstBorderShrinkAt = d
+	b.firstShrinkAt = d
 }
 
-// InitialBorderSize returns the initial border size in blocks.
-// It panics if the initialBorderSize field is not initialized.
-func (b *Border) InitialBorderSize() uint32 {
-	if b.initialBorderSize == nil {
-		panic("match/border: InitialBorderSize called on a Border without 'initialBorderSize' initialized")
+// NextShrinkAt returns the match time when the next border shrink will occur.
+func (b *Border) NextShrinkAt() time.Time {
+	if b.nextShrinkAt.IsZero() {
+		panic("match/border: NextShrinkAt called on a Border without 'nextShrinkAt' initialized")
 	}
 
-	return b.initialBorderSize.Load()
+	return b.nextShrinkAt
 }
 
-// SetInitialBorderSize sets the initial border size in blocks.
-// It panics if the initialBorderSize field is not initialized.
-func (b *Border) SetInitialBorderSize(size uint32) {
-	if b.initialBorderSize == nil {
-		panic("match/border: SetInitialBorderSize called on a Border without 'initialBorderSize' initialized")
+// SetNextShrinkAt sets the match time when the next border shrink will occur.
+func (b *Border) SetNextShrinkAt(t time.Time) {
+	if t.IsZero() {
+		panic("match/border: SetNextShrinkAt called with zero time")
 	}
 
-	b.initialBorderSize.Store(size)
+	b.nextShrinkAt = t
+}
+
+// InitialSize returns the initial border size in blocks.
+// It panics if the initialSize field is not initialized.
+func (b *Border) InitialSize() uint32 {
+	if b.initialSize == nil {
+		panic("match/border: InitialSize called on a Border without 'initialSize' initialized")
+	}
+
+	return b.initialSize.Load()
+}
+
+// SetInitialSize sets the initial border size in blocks.
+// It panics if the initialSize field is not initialized.
+func (b *Border) SetInitialSize(size uint32) {
+	if b.initialSize == nil {
+		panic("match/border: SetInitialSize called on a Border without 'initialSize' initialized")
+	}
+
+	b.initialSize.Store(size)
+}
+
+// CurrentSize returns the current border size in blocks.
+func (b *Border) CurrentSize() uint32 {
+	if b.currentSize == nil {
+		panic("match/border: CurrentSize called on a Border without 'currentSize' initialized")
+	}
+
+	return b.currentSize.Load()
+}
+
+func (b *Border) NextSize() uint32 {
+	if b.currentSize == nil {
+		panic("match/border: NextSize called on a Border without 'currentSize' initialized")
+	}
+
+	current := b.currentSize.Load()
+	if current <= 20 {
+		return 20 // Minimum size of the border is 20 blocks.
+	}
+
+	// Calculate the next size based on the current size.
+	return current - 1
+}
+
+func (b *Border) Shrink() {
+	if b.currentSize == nil {
+		panic("match/border: Shrink called on a Border without 'currentSize' initialized")
+	}
+
+	if b.initialSize == nil {
+		panic("match/border: Shrink called on a Border without 'initialSize' initialized")
+	}
+
+	current := b.currentSize.Load()
+	if current <= 20 {
+		panic("match/border: Trying to shrink border below minimum size of 20 blocks")
+	}
+
+	// Shrink the border by 1 block.
+	newSize := current - 1
+	b.currentSize.Store(newSize)
+
+	// Reset the next shrink time to the first shrink time.
+	b.nextShrinkAt = time.Now().Add(b.firstShrinkAt)
 }

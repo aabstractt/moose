@@ -2,7 +2,10 @@ package lang
 
 import (
 	"fmt"
+	"log/slog"
+	"math"
 	"strings"
+	"time"
 )
 
 var (
@@ -44,6 +47,14 @@ var (
 	PracticePlayerLeft = newMessageAsset(
 		"practice.player_left",
 		"player", "online_count",
+	)
+
+	BoardOnlineCounter       = newMessageAsset("board.online_counter", "online_count", "max_slots")
+	BoardGameType            = newMessageAsset("board.game_type", "value")
+	BoardScatteringCountdown = newMessageAsset("board.scattering_countdown", "remaining")
+	BoardScenarios           = newMessageAsset(
+		"board.scenarios",
+		"first_scenario", "second_scenario", "third_scenario",
 	)
 
 	registry map[string]string
@@ -145,7 +156,9 @@ func (msgAsset MessageAsset) BuildMany(replacements ...any) []string {
 // codes and vice versa.
 var minecraftReplacer *strings.Replacer
 
-func AdjustInternal() {
+func adjust() {
+	slog.Info("lang/message_asset: Adjusting internal message assets for Minecraft formatting")
+
 	var stringToMinecraft []string
 	for _, color := range colors {
 		stringToMinecraft = append(stringToMinecraft, color, strings.Replace(color, "&", "§", -1))
@@ -155,5 +168,29 @@ func AdjustInternal() {
 }
 
 func Colour(s string) string {
+	if minecraftReplacer == nil {
+		adjust()
+	}
+
 	return minecraftReplacer.Replace(s)
+}
+
+func FormatCountdown(dur time.Duration) string {
+	if dur < 100*time.Millisecond { // If the duration is less than 100 milliseconds, return "00:00"
+		return "00:00"
+	}
+
+	totalSeconds := float64(dur.Milliseconds()) / 1000.0
+
+	minutes := int(totalSeconds) / 60
+	seconds := totalSeconds - float64(minutes*60)
+
+	secondsInt := int(math.Floor(seconds))
+	if minutes > 0 {
+		// Format with minutes: "m:ss.d"
+		return fmt.Sprintf("%d:%02d", minutes, secondsInt)
+	}
+
+	// Format with just seconds: "ss.d"
+	return fmt.Sprintf("%d.%d", secondsInt, int((seconds-float64(secondsInt))*10))
 }

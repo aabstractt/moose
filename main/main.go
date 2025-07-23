@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 	"github.com/aabstractt/moose"
-	"github.com/aabstractt/moose/lang"
+	"github.com/aabstractt/moose/match/board"
 	mcmd "github.com/aabstractt/moose/match/cmd"
 	"github.com/aabstractt/moose/match/scenario"
 	phandler "github.com/aabstractt/moose/participant/handler"
@@ -16,9 +16,7 @@ import (
 )
 
 func main() {
-	lang.AdjustInternal()
-
-	slog.SetLogLoggerLevel(slog.LevelDebug)
+	slog.SetLogLoggerLevel(slog.LevelInfo)
 	chat.Global.Subscribe(chat.StdoutSubscriber{})
 	conf, err := readConfig(slog.Default())
 	if err != nil {
@@ -45,7 +43,7 @@ func main() {
 	// Inject the scenario handlers into the peex registries
 	scenario.Inject()
 	// Inject the handlers for player
-	phandler.Inject(srv)
+	phandler.Inject(board.Read(), srv)
 }
 
 // readConfig reads the configuration from the config.toml file, or creates the

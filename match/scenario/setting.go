@@ -1,6 +1,22 @@
 package scenario
 
-import "go.uber.org/atomic"
+import (
+	"go.uber.org/atomic"
+	"iter"
+	"maps"
+)
+
+var (
+	values map[string]*Setting // A map of scenario settings, where the key is the scenario name and the value is the Setting instance
+)
+
+func Values() iter.Seq[*Setting] {
+	if values == nil {
+		panic("match/scenario: Values called before scenario settings are initialized")
+	}
+
+	return maps.Values(values)
+}
 
 type Setting struct {
 	name string // The name of the scenario, this is used to identify the scenario in the match settings

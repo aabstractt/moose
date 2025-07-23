@@ -2,20 +2,34 @@ package handler
 
 import (
 	"github.com/aabstractt/moose"
+	"github.com/aabstractt/moose/lang"
+	"github.com/aabstractt/moose/match"
+	"github.com/aabstractt/moose/match/board"
 	"github.com/aabstractt/moose/participant"
 	"github.com/aabstractt/peex"
 	peexPlayer "github.com/aabstractt/peex/player"
 	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/scoreboard"
+	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
+	"go.uber.org/atomic"
 	"reflect"
 	"time"
+	_ "unsafe"
 )
 
-type joinHandler struct{}
+type joinHandler struct {
+	boardTitle    string // Title of the board to be displayed on join
+	waitingLayout board.WaitingLayout
+}
 
-func (joinHandler) HandleJoin(p *player.Player) {
+func (h joinHandler) HandleJoin(p *player.Player) {
+	m := match.Current()
+	if m == nil {
+		panic("participant/handler: joinHandler.HandleJoin called when no match is running")
+	}
+
 	data := dataFromEntityHandle(p.H())
 	// If the data is an empty EntityData, panic
 	// This means that the EntityHandle does not have the 'data' field set
@@ -23,9 +37,14 @@ func (joinHandler) HandleJoin(p *player.Player) {
 		panic("participant/handler: dataFromEntityHandle cannot find 'data' field in EntityHandle for player " + p.Name())
 	}
 
+	sess := sessionFromPlayer(p)
+	if sess == nil {
+		panic("participant/handler: sessionFromPlayer returned nil for player " + p.Name())
+	}
+
 	t := participant.ByXUID(p.XUID())
 	if t == nil {
-		t = participant.Store(p)
+		t = participant.Store(p, sess)
 	} else {
 		t.ToggleOffline()
 	}
@@ -44,24 +63,42 @@ func (joinHandler) HandleJoin(p *player.Player) {
 				return
 			}
 
-			board := scoreboard.New("<red><b>Warfine</b></red> <gray>-</gray> <white>UHC</white>")
-			board.RemovePadding()
+			b := scoreboard.New(h.boardTitle)
+			b.RemovePadding()
 
-			p.SendScoreboard(board)
+			lineSlot := atomic.NewInt32(0)
+			for _, content := range h.waitingLayout.LinesFor(t, m, sess) {
+				if content == "" {
+					continue
+				}
 
-			// Update the scoreboard for the participant
+				// Add the line to the scoreboard
+				b.Set(int(lineSlot.Inc()), content)
+			}
+
+			p.SendScoreboard(b)
 		}
 	}()
 }
 
-func Inject(srv *server.Server) {
-	peexPlayer.JoinRegistry().Store(joinHandler{}, peex.NormalPriority)
+func Inject(conf board.LayoutConfig, srv *server.Server) {
+	peexPlayer.JoinRegistry().Store(
+		joinHandler{
+			boardTitle:    lang.Colour(conf.Title),
+			waitingLayout: board.NewWaitingLayout(conf.Waiting),
+		},
+		peex.NormalPriority,
+	)
+
 	peexPlayer.QuitRegistry().Store(quitHandler{}, peex.NormalPriority)
 
 	for p := range srv.Accept() {
 		peexPlayer.Inject(srv, p)
 	}
 }
+
+//go:linkname sessionFromPlayer github.com/df-mc/dragonfly/server/player.(*Player).session
+func sessionFromPlayer(*player.Player) *session.Session
 
 // dataFromEntityHandle retrieves the EntityData from the EntityHandle.
 func dataFromEntityHandle(h *world.EntityHandle) world.EntityData {

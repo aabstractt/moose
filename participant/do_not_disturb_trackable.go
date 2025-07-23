@@ -1,7 +1,6 @@
 package participant
 
 import (
-	"github.com/df-mc/dragonfly/server/player"
 	"time"
 )
 

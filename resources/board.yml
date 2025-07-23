@@ -1,0 +1,9 @@
+type:
+  idle:
+    - '&e&l│&r &fOnline: &c<online-counter>/<max-slots>'
+    - '&e&l│&r &fMode: &c<game-type>'
+    - '&e&l│&r &fHost:'
+    - '    &g<match-host>'
+    - '<world-generation>' # This going to be wrapped by a MessageAsset if the server are waiting for world generation
+    - '&c'
+    - '<scenarios>' # This going to be wrapped by a MessageAsset if the world is already generated

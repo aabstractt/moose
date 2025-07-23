@@ -5,6 +5,7 @@ import (
 	"go.uber.org/atomic"
 	"strconv"
 	"sync"
+	"time"
 )
 
 // A bit of explication about how the teams will work if the players hasn't been assigned to a team yet:
@@ -17,8 +18,12 @@ import (
 // and a countdown package with the countdown's available at the match.
 
 type Properties struct {
-	prac *Practice      // Practice properties for the match, used in practice mode
-	tz   *atomic.Uint32 // Team size for the pre-setup phase, using atomic for thread-safe access
+	prac    *Practice      // Practice properties for the match, used in practice mode
+	b       *Border        // Border properties for the match, used to define the match area
+	tz      *atomic.Uint32 // Team size for the pre-setup phase, using atomic for thread-safe access
+	
+	scatteringAt time.Time // The time when the match scattering will occur, used to determine when players are scattered in the match area
+	started *atomic.Bool   // Indicates if the match has started, used to determine if the match is in progress
 }
 
 // Practice returns the practice properties for the match.
@@ -28,6 +33,15 @@ func (prop *Properties) Practice() *Practice {
 	}
 
 	return prop.prac
+}
+
+// Border returns the border properties for the match.
+func (prop *Properties) Border() *Border {
+	if prop.b == nil {
+		panic("match/properties: Border called on a Properties without 'b' initialized")
+	}
+
+	return prop.b
 }
 
 // TeamSize returns the team size for the pre-setup.
@@ -62,6 +76,24 @@ func (prop *Properties) SetTeamSize(tz team.Size) {
 	prop.tz.Store(uint32(tz))
 }
 
+// ScatteringAt returns the time when the match scattering will occur.
+func (prop *Properties) ScatteringAt() time.Time {
+	if prop.scatteringAt.IsZero() {
+		panic("match/properties: ScatteringAt called before scattering time is set")
+	}
+
+	return prop.scatteringAt
+}
+
+// SetScatteringAt sets the time when the match scattering will occur.
+func (prop *Properties) SetScatteringAt(t time.Time) {
+	if t.IsZero() {
+		panic("match/properties: SetScatteringAt called with zero time")
+	}
+
+	prop.scatteringAt = t
+}
+
 var (
 	current *Properties
 	once    sync.Once
@@ -70,7 +102,7 @@ var (
 func Current() *Properties {
 	once.Do(func() {
 		current = &Properties{
-			prac: nil,
+			prac: newPractice(),
 			tz:   atomic.NewUint32(uint32(team.SizeFFA)),
 		}
 	})

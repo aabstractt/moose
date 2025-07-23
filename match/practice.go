@@ -3,7 +3,9 @@ package match
 import (
 	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/lang"
-	"github.com/aabstractt/moose/participant"
+	"github.com/df-mc/dragonfly/server/block"
+	"github.com/df-mc/dragonfly/server/item"
+	"github.com/df-mc/dragonfly/server/item/enchantment"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/world"
@@ -16,7 +18,18 @@ type Practice struct {
 	worldSize    *atomic.Uint32 // The size of the practice world, used to determine the dimensions of the practice area
 	doNotDisturb *atomic.Bool   // Indicates if the practice mode has do-not-disturb enabled
 	noClean      *atomic.Bool   // Indicates if the practice mode has no-clean enabled
-	enabled      *atomic.Bool
+	enabled      *atomic.Bool   // Indicates if the practice mode is enabled
+
+	boardLines map[string]lang.MessageAsset // Lines to be displayed on the practice board, used for displaying messages in the practice world
+}
+
+func newPractice() *Practice {
+	return &Practice{
+		worldSize:    atomic.NewUint32(100),
+		doNotDisturb: atomic.NewBool(true),
+		noClean:      atomic.NewBool(true),
+		enabled:      atomic.NewBool(true),
+	}
 }
 
 func (prac *Practice) WorldSize() uint32 {
@@ -137,7 +150,7 @@ func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
 		}
 
 		if dest == moose.PracticeWorld {
-			participant.GivePracticeAttributes(newPlayer)
+			GivePracticeAttributes(newPlayer)
 			newPlayer.Teleport(prac.RandomSpawn(newTx))
 
 			// Count the online players from the new transaction,
@@ -176,4 +189,54 @@ func (prac *Practice) RandomSpawn(tx *world.Tx) mgl64.Vec3 {
 	}
 
 	return mgl64.Vec3{float64(x) + 0.5, float64(tx.HighestBlock(x, z)) + 0.5, float64(z) + 0.5}
+}
+
+func GivePracticeAttributes(p *player.Player) {
+	p.Inventory().Clear()
+	p.Armour().Clear()
+
+	p.Armour().SetHelmet(item.NewStack(item.Helmet{Tier: randomArmourTier(item.ArmourTierDiamond{}, item.ArmourTierIron{})}, 1).
+		WithEnchantments(item.NewEnchantment(enchantment.Protection, rand.Intn(2)+1)))
+	p.Armour().SetChestplate(item.NewStack(item.Chestplate{Tier: randomArmourTier(item.ArmourTierDiamond{}, item.ArmourTierIron{})}, 1).
+		WithEnchantments(item.NewEnchantment(enchantment.Protection, rand.Intn(2)+1)))
+	p.Armour().SetLeggings(item.NewStack(item.Leggings{Tier: randomArmourTier(item.ArmourTierDiamond{}, item.ArmourTierIron{})}, 1).
+		WithEnchantments(item.NewEnchantment(enchantment.Protection, rand.Intn(2)+1)))
+	p.Armour().SetBoots(item.NewStack(item.Boots{Tier: randomArmourTier(item.ArmourTierDiamond{}, item.ArmourTierIron{})}, 1).
+		WithEnchantments(item.NewEnchantment(enchantment.Protection, rand.Intn(2)+1)))
+
+	var swordTier item.ToolTier
+	if rand.Intn(10) > 5 {
+		swordTier = item.ToolTierDiamond
+	} else {
+		swordTier = item.ToolTierIron
+	}
+
+	_, _ = p.Inventory().AddItem(item.NewStack(item.Sword{Tier: swordTier}, 1).
+		WithEnchantments(item.NewEnchantment(enchantment.Sharpness, rand.Intn(2)+1)))
+	_, _ = p.Inventory().AddItem(item.NewStack(item.Bow{}, 1).
+		WithEnchantments(item.NewEnchantment(enchantment.Power, rand.Intn(2)+1)))
+
+	_, _ = p.Inventory().AddItem(item.NewStack(item.RabbitFoot{}, 64))
+	_, _ = p.Inventory().AddItem(item.NewStack(item.GoldenApple{}, rand.Intn(6)+1))
+	_, _ = p.Inventory().AddItem(moose.GoldenHead())
+	_, _ = p.Inventory().AddItem(moose.GoldenHead())
+	_, _ = p.Inventory().AddItem(moose.GoldenHead())
+	_, _ = p.Inventory().AddItem(item.NewStack(item.Pickaxe{Tier: item.ToolTierDiamond}, 1).
+		WithEnchantments(item.NewEnchantment(enchantment.Efficiency, rand.Intn(2)+1)))
+	_, _ = p.Inventory().AddItem(item.NewStack(item.Axe{Tier: item.ToolTierDiamond}, 1).
+		WithEnchantments(item.NewEnchantment(enchantment.Efficiency, rand.Intn(2)+1)))
+	_, _ = p.Inventory().AddItem(item.NewStack(block.Planks{}, 64))
+	_, _ = p.Inventory().AddItem(item.NewStack(item.Arrow{}, 64))
+	_, _ = p.Inventory().AddItem(item.NewStack(block.Cobblestone{}, 64))
+	_, _ = p.Inventory().AddItem(item.NewStack(item.Bucket{Content: item.LiquidBucketContent(block.Water{})}, 1))
+	_, _ = p.Inventory().AddItem(item.NewStack(item.Bucket{Content: item.LiquidBucketContent(block.Water{})}, 1))
+	_, _ = p.Inventory().AddItem(item.NewStack(item.Bucket{Content: item.LiquidBucketContent(block.Lava{})}, 1))
+	_, _ = p.Inventory().AddItem(item.NewStack(item.Bucket{Content: item.LiquidBucketContent(block.Lava{})}, 1))
+}
+
+func randomArmourTier(first, second item.ArmourTier) item.ArmourTier {
+	if rand.Intn(10) > 5 {
+		return first
+	}
+	return second
 }

@@ -1,13 +1,9 @@
 package participant
 
 import (
-	"github.com/aabstractt/moose"
-	"github.com/df-mc/dragonfly/server/block"
-	"github.com/df-mc/dragonfly/server/item"
-	"github.com/df-mc/dragonfly/server/item/enchantment"
 	"github.com/df-mc/dragonfly/server/player"
+	"github.com/df-mc/dragonfly/server/session"
 	"go.uber.org/atomic"
-	"math/rand"
 	"sync"
 )
 
@@ -15,7 +11,12 @@ type Tracker struct {
 	xuid string
 	name string
 
+	sess *session.Session // The gophertunnel connection session of the participant, if it exists. It helps to manage packet sending and receiving.
+
+	// If the participant is currently offline, this will be true.
 	offline *atomic.Bool
+	// If the participant is playing in practice mode, this will be true.
+	practice *atomic.Bool
 
 	ffaKills  *atomic.Int64
 	ffaDeaths *atomic.Int64
@@ -34,6 +35,15 @@ func (t *Tracker) Name() string {
 	return t.name
 }
 
+// Session returns the gophertunnel connection session of the participant, if it exists.
+func (t *Tracker) Session() *session.Session {
+	if t.sess == nil {
+		panic("participant/tracker: Session called on a tracker without 'sess' initialized")
+	}
+
+	return t.sess
+}
+
 // Offline returns whether the participant is currently offline.
 func (t *Tracker) Offline() bool {
 	if t.offline == nil {
@@ -49,6 +59,24 @@ func (t *Tracker) ToggleOffline() {
 	}
 
 	t.offline.Store(!t.offline.Load())
+}
+
+// Practice returns whether the participant is currently playing in practice mode.
+func (t *Tracker) Practice() bool {
+	if t.practice == nil {
+		panic("participant/tracker: Practice called on a tracker without 'practice' initialized")
+	}
+
+	return t.practice.Load()
+}
+
+// TogglePractice toggles the practice mode state of the participant.
+func (t *Tracker) TogglePractice() {
+	if t.practice == nil {
+		panic("participant/tracker: TogglePractice called on a tracker without 'practice' initialized")
+	}
+
+	t.practice.Store(!t.practice.Load())
 }
 
 // FFAKills returns the number of kills in FFA mode.
@@ -120,7 +148,7 @@ func ByXUID(xuid string) *Tracker {
 	return values[xuid]
 }
 
-func Store(p *player.Player) *Tracker {
+func Store(p *player.Player, s *session.Session) *Tracker {
 	valuesMu.Lock()
 	defer valuesMu.Unlock()
 
@@ -129,9 +157,11 @@ func Store(p *player.Player) *Tracker {
 	}
 
 	t := &Tracker{
-		xuid:      p.XUID(),
-		name:      p.Name(),
-		offline:   atomic.NewBool(false),
+		xuid:    p.XUID(),
+		name:    p.Name(),
+		offline: atomic.NewBool(false),
+		sess:    s,
+
 		ffaKills:  atomic.NewInt64(0),
 		ffaDeaths: atomic.NewInt64(0),
 
@@ -142,53 +172,4 @@ func Store(p *player.Player) *Tracker {
 	values[p.XUID()] = t
 
 	return t
-}
-
-func GivePracticeAttributes(p *player.Player) {
-	p.Inventory().Clear()
-	p.Armour().Clear()
-
-	p.Armour().SetHelmet(item.NewStack(item.Helmet{Tier: randomArmourTier(item.ArmourTierDiamond{}, item.ArmourTierIron{})}, 1).
-		WithEnchantments(item.NewEnchantment(enchantment.Protection, rand.Intn(2)+1)))
-	p.Armour().SetChestplate(item.NewStack(item.Chestplate{Tier: randomArmourTier(item.ArmourTierDiamond{}, item.ArmourTierIron{})}, 1).
-		WithEnchantments(item.NewEnchantment(enchantment.Protection, rand.Intn(2)+1)))
-	p.Armour().SetLeggings(item.NewStack(item.Leggings{Tier: randomArmourTier(item.ArmourTierDiamond{}, item.ArmourTierIron{})}, 1).
-		WithEnchantments(item.NewEnchantment(enchantment.Protection, rand.Intn(2)+1)))
-	p.Armour().SetBoots(item.NewStack(item.Boots{Tier: randomArmourTier(item.ArmourTierDiamond{}, item.ArmourTierIron{})}, 1).
-		WithEnchantments(item.NewEnchantment(enchantment.Protection, rand.Intn(2)+1)))
-
-	var swordTier item.ToolTier
-	if rand.Intn(10) > 5 {
-		swordTier = item.ToolTierDiamond
-	} else {
-		swordTier = item.ToolTierIron
-	}
-
-	_, _ = p.Inventory().AddItem(item.NewStack(item.Sword{Tier: swordTier}, 1).
-		WithEnchantments(item.NewEnchantment(enchantment.Sharpness, rand.Intn(2)+1)))
-	_, _ = p.Inventory().AddItem(item.NewStack(item.Bow{}, 1).
-		WithEnchantments(item.NewEnchantment(enchantment.Power, rand.Intn(2)+1)))
-
-	_, _ = p.Inventory().AddItem(item.NewStack(item.RabbitFoot{}, 64))
-	_, _ = p.Inventory().AddItem(item.NewStack(item.GoldenApple{}, rand.Intn(6)+1))
-	_, _ = p.Inventory().AddItem(moose.GoldenHead())
-	_, _ = p.Inventory().AddItem(moose.GoldenHead())
-	_, _ = p.Inventory().AddItem(moose.GoldenHead())
-	_, _ = p.Inventory().AddItem(item.NewStack(item.Pickaxe{Tier: item.ToolTierDiamond}, 1).
-		WithEnchantments(item.NewEnchantment(enchantment.Efficiency, rand.Intn(2)+1)))
-	_, _ = p.Inventory().AddItem(item.NewStack(item.Axe{Tier: item.ToolTierDiamond}, 1).
-		WithEnchantments(item.NewEnchantment(enchantment.Efficiency, rand.Intn(2)+1)))
-	_, _ = p.Inventory().AddItem(item.NewStack(block.Planks{}, 64))
-	_, _ = p.Inventory().AddItem(item.NewStack(item.Arrow{}, 64))
-	_, _ = p.Inventory().AddItem(item.NewStack(block.Cobblestone{}, 64))
-	_, _ = p.Inventory().AddItem(item.NewStack(item.Bucket{Content: item.LiquidBucketContent(block.Water{})}, 1))
-	_, _ = p.Inventory().AddItem(item.NewStack(item.Bucket{Content: item.LiquidBucketContent(block.Water{})}, 1))
-	_, _ = p.Inventory().AddItem(item.NewStack(item.Bucket{Content: item.LiquidBucketContent(block.Lava{})}, 1))
-	_, _ = p.Inventory().AddItem(item.NewStack(item.Bucket{Content: item.LiquidBucketContent(block.Lava{})}, 1))
-}
-func randomArmourTier(first, second item.ArmourTier) item.ArmourTier {
-	if rand.Intn(10) > 5 {
-		return first
-	}
-	return second
 }

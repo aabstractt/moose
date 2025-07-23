@@ -3,6 +3,7 @@ package moose
 import (
 	"fmt"
 	world2 "github.com/aabstractt/peex/world"
+	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/world"
@@ -12,6 +13,8 @@ import (
 )
 
 var (
+	Srv *server.Server
+
 	SpawnWorld    *world.World
 	PracticeWorld *world.World
 	MatchWorld    *world.World

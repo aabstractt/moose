@@ -29,6 +29,10 @@ go.work.sum
 # env file
 .env
 
+# main folders
+main/
+!main/main.go
+
 # Editor/IDE
 # .idea/
 # .vscode/
