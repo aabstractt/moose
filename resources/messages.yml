@@ -1,14 +1,14 @@
 defaults:
   no_clean_prefix: "&c[No Clean]"
-  practice_prefix: "&1&lPractice &8»&r"
+  practice_prefix: "&4&lPractice &8»&r"
   prefix: "&1&lWarfine&r&fUHC &8&l»&r"
 
 practice:
   joined_success: "<!defaults.practice_prefix> &aYou have been teleported to the practice arena!"
-  player_joined: "<!defaults.practice_prefix> &9<player>&f has joined the practice arena! &8(&e<online_count>&f players&8)"
+  player_joined: "<!defaults.practice_prefix> &c<player>&f has joined the practice arena! &8(&e<online_count>&f players&8)"
 
   leave_success: "<!defaults.practice_prefix> &cYou have been teleported out of the practice arena!"
-  player_left: "<!defaults.practice_prefix> &9<player>&f has left the practice arena! &8(&e<online_count>&f players&8)"
+  player_left: "<!defaults.practice_prefix> &c<player>&f has left the practice arena! &8(&e<online_count>&f players&8)"
 
 scenario:
   no_clean:
@@ -41,3 +41,5 @@ board:
       - "    &g<second_scenario>"
       - "    &g<third_scenario>"
     more_than_expected: "&e&l│&r &7and &f<exceeded_count>&7 more..."
+
+  clean_protection: "&e&l│&r &cNoClean: &f<remaining>s"

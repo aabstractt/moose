@@ -157,10 +157,12 @@ func Store(p *player.Player, s *session.Session) *Tracker {
 	}
 
 	t := &Tracker{
-		xuid:    p.XUID(),
-		name:    p.Name(),
-		offline: atomic.NewBool(false),
-		sess:    s,
+		xuid: p.XUID(),
+		name: p.Name(),
+		sess: s,
+		
+		offline:  atomic.NewBool(false),
+		practice: atomic.NewBool(false),
 
 		ffaKills:  atomic.NewInt64(0),
 		ffaDeaths: atomic.NewInt64(0),

@@ -81,10 +81,13 @@ func Inject(conf board.LayoutConfig) {
 		peex.NormalPriority,
 	)
 
+	peexPlayer.RespawnRegistry().Store(respawnHandler{}, peex.NormalPriority)
+	peexPlayer.DeathRegistry().Store(deathHandler{}, peex.NormalPriority)
 	peexPlayer.QuitRegistry().Store(quitHandler{}, peex.NormalPriority)
 
 	for p := range moose.Srv.Accept() {
 		peexPlayer.Inject(moose.Srv, p)
+		p.ShowCoordinates()
 	}
 }
 

@@ -68,12 +68,12 @@ func (nc *NoClean) HandleHurt(victim *player.Player, ctx *context.HurtContext) {
 
 func (nc *NoClean) HandleDeath(vic *player.Player, ctx *context.DeathContext) {
 	if vic.Tx().World() == moose.SpawnWorld {
-		panic("scenario/no_clean: HandleDeath called with player in spawn world")
+		return
 	}
 
 	prac := match.Current().Practice()
 	if prac == nil {
-		panic("scenario/no_clean: HandleDeath called with nil practice in DeathContext")
+		panic("scenario/no_clean: HandleRespawn called with nil practice in DeathContext")
 	}
 
 	// Check if the no-clean setting is enabled in the practice mode.
@@ -95,7 +95,7 @@ func (nc *NoClean) HandleDeath(vic *player.Player, ctx *context.DeathContext) {
 
 	part := participant.ByXUID(killer.XUID())
 	if part == nil {
-		panic("scenario/no_clean: HandleDeath called with nil participant for killer in DeathContext")
+		panic("scenario/no_clean: HandleRespawn called with nil participant for killer in DeathContext")
 	}
 
 	killer.Message(lang.ScenarioNoCleanGivenProtection.Build())

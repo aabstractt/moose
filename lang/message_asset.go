@@ -6,13 +6,13 @@ import (
 	"log/slog"
 	"math"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 )
 
 var (
-	PracticePrefix = newMessageAsset("practice.prefix")
-	Prefix         = newMessageAsset("prefix")
+	Prefix = newMessageAsset("defaults.prefix")
 
 	ScenarioNoCleanDisplayName           = newMessageAsset("scenario.no_clean.display_name")
 	ScenarioNoCleanDescription           = newMessageAsset("scenario.no_clean.description")
@@ -57,6 +57,7 @@ var (
 	BoardScatteringCountdown       = newMessageAsset("board.scattering_countdown", "remaining")
 	BoardScenarios                 = newMessageAsset("board.scenarios.content", "first_scenario", "second_scenario", "third_scenario")
 	BoardScenariosMoreThanExpected = newMessageAsset("board.scenarios.more_than_expected", "exceeded_count")
+	BoardCleanProtection           = newMessageAsset("board.clean_protection", "remaining")
 
 	registry map[string]any // payload is the raw data from the assets/messages.yml file.
 
@@ -97,21 +98,33 @@ var (
 )
 
 type MessageAsset struct {
-	path   string   // path is the key for the translation message.
-	msg    string   // msg is the translation message itself, fetched from the registry.
-	params []string // params are the parameters for the translation message.
+	path    string   // path is the key for the translation message.
+	content string   // content is the translation message itself, fetched from the registry.
+	params  []string // params are the parameters for the translation message.
 }
 
 func newMessageAsset(path string, params ...string) MessageAsset {
+	if registry == nil {
+		slog.Info("lang/message_asset: registry is nil, adjusting...")
+		adjust()
+	}
+
+	content := msg(path)
+	if strings.Contains(content, "<!") {
+		content = regexp.MustCompile(`<!([^>]+)>`).ReplaceAllStringFunc(content, func(match string) string {
+			return msg(match[2 : len(match)-1]) // Recursively call content to resolve the input
+		})
+	}
+
 	return MessageAsset{
-		path:   path,
-		msg:    Colour(msg(path)),
-		params: params,
+		path:    path,
+		content: Colour(content),
+		params:  params,
 	}
 }
 
 func (msgAsset MessageAsset) Build(replacements ...any) string {
-	if msgAsset.msg == "" {
+	if msgAsset.content == "" {
 		return fmt.Sprintf(defaultMissingKey, msgAsset.path)
 	}
 
@@ -125,15 +138,11 @@ func (msgAsset MessageAsset) Build(replacements ...any) string {
 		replacers = append(replacers, fmt.Sprint(replacements[i]))
 	}
 
-	return strings.NewReplacer(replacers...).Replace(msgAsset.msg)
+	return strings.NewReplacer(replacers...).Replace(msgAsset.content)
 }
 
 func (msgAsset MessageAsset) BuildMany(replacements ...any) []string {
-	if len(replacements) == 0 {
-		return []string{msgAsset.Build()}
-	}
-
-	if msgAsset.msg == "" {
+	if msgAsset.content == "" {
 		return []string{fmt.Sprintf(defaultMissingKey, msgAsset.path)}
 	}
 
@@ -147,7 +156,7 @@ func (msgAsset MessageAsset) BuildMany(replacements ...any) []string {
 		replacers = append(replacers, fmt.Sprint(replacements[i]))
 	}
 
-	return strings.Split("\n", strings.NewReplacer(replacers...).Replace(msgAsset.msg))
+	return strings.Split(strings.NewReplacer(replacers...).Replace(msgAsset.content), "\n")
 }
 
 func msg(path string) string {
@@ -155,10 +164,7 @@ func msg(path string) string {
 		return str
 	}
 
-	base, ok := registry[path].(map[string]any)
-	if !ok {
-		return ""
-	}
+	base := registry
 
 	split := strings.Split(path, ".")
 	for i := 0; i < len(split); i++ {
@@ -175,10 +181,10 @@ func msg(path string) string {
 			}
 
 			if len(m2Strings) == 0 {
-				panic("lang/message_asset: msg called with a path that resolves to an empty string slice, this should not happen")
+				panic("lang/message_asset: content called with a path that resolves to an empty string slice, this should not happen")
 			}
 
-			slog.Info("lang/message_asset: msg called with path", "path", path, "output", m2Strings, "length", len(m2Strings))
+			slog.Info("lang/message_asset: content called with path", "path", path, "output", m2Strings, "length", len(m2Strings))
 
 			return Colour(strings.Join(m2Strings, "\n"))
 		}
@@ -220,7 +226,7 @@ func adjust() {
 
 func Colour(s string) string {
 	if minecraftReplacer == nil {
-		adjust()
+		panic("lang/message_asset: minecraft replacer not set")
 	}
 
 	return minecraftReplacer.Replace(s)
@@ -228,7 +234,7 @@ func Colour(s string) string {
 
 func FormatCountdown(dur time.Duration) string {
 	if dur < 100*time.Millisecond { // If the duration is less than 100 milliseconds, return "00:00"
-		return "00:00"
+		return ""
 	}
 
 	totalSeconds := float64(dur.Milliseconds()) / 1000.0

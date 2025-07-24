@@ -7,7 +7,6 @@ import (
 	"github.com/aabstractt/moose/match/scenario"
 	"github.com/aabstractt/moose/participant"
 	"github.com/df-mc/dragonfly/server/session"
-	"log/slog"
 	"time"
 )
 
@@ -32,15 +31,18 @@ func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properti
 		} else if id == "game-type" {
 			lines = append(lines, lang.BoardGameType.Build(prop.TeamSize().DisplayName()))
 		} else if id == "match-host" {
-			l := lang.BoardMatchHost.BuildMany("none")
-			slog.Info("match/board: match host is not set, using 'none' as default", "line", l)
-			lines = append(lines, l...)
+			lines = append(lines, lang.BoardMatchHost.BuildMany("None")...)
 		} else if id == "scattering-in" {
 			remaining := prop.ScatteringAt().Sub(time.Now())
 			if remaining > 100*time.Millisecond { // 0.1 seconds
 				lines = append(lines, lang.BoardScatteringCountdown.Build(lang.FormatCountdown(remaining)))
 			} else {
 				lines = append(lines, "") // This line is used to indicate cannot be displayed
+			}
+		} else if id == "no-clean" {
+			remaining := track.CleanProtectionTrackable().Remaining()
+			if remaining > 100*time.Millisecond {
+				lines = append(lines, lang.BoardCleanProtection.BuildMany(lang.FormatCountdown(remaining))...)
 			}
 		} else {
 			lines = append(lines, lang.Colour(id)) // Default case, just append the line identifier
@@ -67,6 +69,10 @@ func (l WaitingLayout) applyScenarios() []string {
 		}
 
 		replacements = append(replacements, set.Name())
+	}
+
+	if counter == 0 {
+		return []string{}
 	}
 
 	for len(replacements) < 4 {

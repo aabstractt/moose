@@ -4,6 +4,7 @@ import (
 	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
+	"github.com/aabstractt/moose/participant"
 	"github.com/df-mc/dragonfly/server/cmd"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/world"
@@ -20,7 +21,12 @@ func (Practice) Run(src cmd.Source, output *cmd.Output, tx *world.Tx) {
 		output.Error(lang.Prefix.Build() + "The practice mode is not available in this match.")
 	} else if !prac.Enabled() {
 		output.Error(lang.Prefix.Build() + "The practice mode is currently disabled.")
+	} else if part := participant.ByXUID(p.XUID()); part == nil {
+		output.Error(lang.Prefix.Build() + "You are not registered as a participant in this match.")
+	} else if part.CleanProtectionTrackable().Running() {
+		output.Error(lang.Prefix.Build() + "You cannot do this while clean protection is active.")
 	} else {
+		part.TogglePractice()
 		prac.Submit(p, tx)
 	}
 }

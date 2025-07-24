@@ -3,7 +3,10 @@ package match
 import (
 	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/lang"
+	"github.com/aabstractt/moose/participant"
+	"github.com/aabstractt/peex/player/context"
 	"github.com/df-mc/dragonfly/server/block"
+	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/item/enchantment"
 	"github.com/df-mc/dragonfly/server/player"
@@ -101,6 +104,13 @@ func (prac *Practice) ToggleEnabled() {
 // It updates the player's attributes if they join the practice mode.
 // If the player leaves the practice mode, they will be teleported to the spawn world.
 func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
+	part := participant.ByXUID(p.XUID())
+	if part == nil {
+		panic("match/practice: Submit called with a player that is not a participant")
+	}
+
+	part.TogglePractice()
+
 	var (
 		msgToBroadcast lang.MessageAsset
 		msgToSender    lang.MessageAsset
@@ -161,14 +171,22 @@ func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
 			newPlayer.Teleport(dest.Spawn().Vec3Centre())
 		}
 
-		prefix := lang.PracticePrefix.Build()
-		p.Message(prefix + msgToSender.Build())
+		p.Message(msgToSender.Build())
 
-		_, err := chat.Global.WriteString(prefix + msgToBroadcast.Build(p.Name(), counter))
+		_, err := chat.Global.WriteString(msgToBroadcast.Build(p.Name(), counter))
 		if err != nil {
 			panic("match/practice: Quit failed to send message: " + err.Error())
 		}
 	})
+}
+
+func (prac *Practice) HandleRespawn(part *participant.Tracker, p *player.Player, ctx *context.RespawnContext) {
+	if !part.Practice() {
+		panic("match/practice: HandleRespawn called on a participant that is not in practice mode")
+	}
+
+	ctx.SetDestination(prac.RandomSpawn(p.Tx()))
+	GivePracticeAttributes(p)
 }
 
 // RandomSpawn returns a random spawn point in the practice world.
@@ -192,6 +210,11 @@ func (prac *Practice) RandomSpawn(tx *world.Tx) mgl64.Vec3 {
 }
 
 func GivePracticeAttributes(p *player.Player) {
+	p.Heal(p.MaxHealth(), entity.FoodHealingSource{})
+	p.SetGameMode(world.GameModeSurvival)
+	p.EnableInstantRespawn()
+	p.SetFood(20)
+
 	p.Inventory().Clear()
 	p.Armour().Clear()
 
@@ -216,7 +239,7 @@ func GivePracticeAttributes(p *player.Player) {
 	_, _ = p.Inventory().AddItem(item.NewStack(item.Bow{}, 1).
 		WithEnchantments(item.NewEnchantment(enchantment.Power, rand.Intn(2)+1)))
 
-	_, _ = p.Inventory().AddItem(item.NewStack(item.RabbitFoot{}, 64))
+	_, _ = p.Inventory().AddItem(item.NewStack(item.Beef{Cooked: true}, 64))
 	_, _ = p.Inventory().AddItem(item.NewStack(item.GoldenApple{}, rand.Intn(6)+1))
 	_, _ = p.Inventory().AddItem(moose.GoldenHead())
 	_, _ = p.Inventory().AddItem(moose.GoldenHead())
