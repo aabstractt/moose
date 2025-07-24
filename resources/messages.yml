@@ -13,8 +13,8 @@ practice:
 scenario:
   no_clean:
     victim_under_protection: "<!defaults.no_clean_prefix> &cYou cannot attack &f<player>&c while they are under clean protection!"
-    player_loss_protection: "<!defaults.no_clean_prefix> &cYou have lost your clean protection!"
-    gived_clean_protection: "<!defaults.no_clean_prefix> &aYou have been given clean protection for &e5 seconds&f!"
+    loss_protection: "<!defaults.no_clean_prefix> &cYou have lost your clean protection!"
+    given_protection: "<!defaults.no_clean_prefix> &aYou have been given clean protection for &e5 seconds&f!"
 
     display_name: "&cNo Clean"
     description:

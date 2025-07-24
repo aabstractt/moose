@@ -20,8 +20,8 @@ var (
 		"scenario.no_clean.victim_under_protection",
 		"player",
 	)
-	ScenarioNoCleanPlayerLossProtection = newMessageAsset("scenario.no_clean.player_loss_protection")
-	ScenarioNoCleanGivenProtection      = newMessageAsset("scenario.no_clean.given_protection")
+	ScenarioNoCleanLossProtection  = newMessageAsset("scenario.no_clean.loss_protection")
+	ScenarioNoCleanGivenProtection = newMessageAsset("scenario.no_clean.given_protection")
 
 	ScenarioDoNotDisturbSuccessLinked = newMessageAsset(
 		"scenario.do_not_disturb.success_linked",

@@ -49,6 +49,6 @@ func (nct *CleanProtectionTrackable) HandleHurtAsAttacker(attacker *player.Playe
 		panic("participant/no_clean_trackable: HandleHurtAsAttacker called with nil attacker")
 	}
 
-	attacker.Message(lang.ScenarioNoCleanPlayerLossProtection.Build())
+	attacker.Message(lang.ScenarioNoCleanLossProtection.Build())
 	nct.Stop()
 }

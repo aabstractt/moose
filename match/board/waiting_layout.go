@@ -21,7 +21,7 @@ func NewWaitingLayout(lines []string) WaitingLayout {
 	return WaitingLayout{lines: lines}
 }
 
-func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properties, s *session.Session) []string {
+func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properties, _ *session.Session) []string {
 	var lines []string
 	for _, id := range l.lines {
 		if id == "scenarios" {
