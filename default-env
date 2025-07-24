@@ -1,0 +1,4 @@
+GOHOSTARCH='arm64'
+GOHOSTOS='darwin'
+GOARCH='arm64'
+GOOS='darwin'

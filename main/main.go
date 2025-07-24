@@ -23,12 +23,12 @@ func main() {
 		panic(err)
 	}
 
-	srv := conf.New()
-	srv.CloseOnProgramEnd()
+	moose.Srv = conf.New()
+	moose.Srv.CloseOnProgramEnd()
 
-	srv.Listen()
+	moose.Srv.Listen()
 
-	moose.SpawnWorld = srv.World()
+	moose.SpawnWorld = moose.Srv.World()
 
 	if w, err := moose.LoadWorld("practice"); err != nil {
 		panic("world: " + err.Error())
@@ -43,7 +43,7 @@ func main() {
 	// Inject the scenario handlers into the peex registries
 	scenario.Inject()
 	// Inject the handlers for player
-	phandler.Inject(board.Read(), srv)
+	phandler.Inject(board.Read())
 }
 
 // readConfig reads the configuration from the config.toml file, or creates the

@@ -133,8 +133,8 @@ func (t *Tracker) DoNotDisturbTrackable() *DoNotDisturbTrackable {
 }
 
 var (
-	valuesMu sync.RWMutex        // Mutex to protect access to the values map
-	values   map[string]*Tracker // Map of participant trackers indexed by their XUID
+	valuesMu sync.RWMutex                // Mutex to protect access to the values map
+	values   = make(map[string]*Tracker) // Map to store trackers by XUID
 )
 
 func ByXUID(xuid string) *Tracker {

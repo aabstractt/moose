@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	values map[string]*Setting // A map of scenario settings, where the key is the scenario name and the value is the Setting instance
+	values = make(map[string]*Setting) // A map of scenario settings, where the key is the scenario name and the value is the Setting instance
 )
 
 func Values() iter.Seq[*Setting] {

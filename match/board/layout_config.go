@@ -13,22 +13,22 @@ type LayoutConfig struct {
 }
 
 func Read() LayoutConfig {
-	var c LayoutConfig
-	if _, err := os.Stat("board.yml"); os.IsNotExist(err) {
-		panic("board: board.yml does not exist, please create it with the required fields")
+	if _, err := os.Stat("assets/board.yml"); os.IsNotExist(err) {
+		panic("board: 'assets/board.yml' does not exist, please create it with the required fields")
 	}
 
-	data, err := os.ReadFile("board.yml")
+	payload, err := os.ReadFile("assets/board.yml")
 	if err != nil {
-		panic("board: read board.yml: " + err.Error())
+		panic("board: read 'assets/board.yml': " + err.Error())
 	}
 
-	if err := yaml.Unmarshal(data, &c); err != nil {
-		panic("board: unmarshal board.yml: " + err.Error())
+	var c LayoutConfig
+	if err := yaml.Unmarshal(payload, &c); err != nil {
+		panic("board: unmarshal 'assets/board.yml': " + err.Error())
 	}
 
 	if c.Title == "" {
-		panic("board: Title is required in board.yml")
+		panic("board: Title is required in 'assets/board.yml'")
 	}
 
 	if len(c.Waiting) == 0 {

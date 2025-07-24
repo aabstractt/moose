@@ -26,9 +26,18 @@ scenario:
 
 
 board:
+  online_counter: "&e&l│&r &fOnline: &c<online_count>/<max_slots>"
+  game_type: "&e&l│&r &fMode: &c<value>"
+  scattering_countdown: "&e&l│&r &fScattering in: &c<remaining>"
+  match_host:
+    - "&e&l│&r &fHost:"
+    - "    &g<name>"
+
   scenarios:
-    - '&e&l│&r &fScenarios:'
-    - '    &g<first-scenario>'
-    - '    &g<second-scenario>'
-    - '    &g<third-scenario>'
-    - '&g'
+    content:
+      - "&g"
+      - "&e&l│&r &fScenarios:"
+      - "    &g<first_scenario>"
+      - "    &g<second_scenario>"
+      - "    &g<third_scenario>"
+    more_than_expected: "&e&l│&r &7and &f<exceeded_count>&7 more..."

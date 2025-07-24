@@ -18,12 +18,12 @@ import (
 // and a countdown package with the countdown's available at the match.
 
 type Properties struct {
-	prac    *Practice      // Practice properties for the match, used in practice mode
-	b       *Border        // Border properties for the match, used to define the match area
-	tz      *atomic.Uint32 // Team size for the pre-setup phase, using atomic for thread-safe access
-	
-	scatteringAt time.Time // The time when the match scattering will occur, used to determine when players are scattered in the match area
-	started *atomic.Bool   // Indicates if the match has started, used to determine if the match is in progress
+	prac *Practice      // Practice properties for the match, used in practice mode
+	b    *Border        // Border properties for the match, used to define the match area
+	tz   *atomic.Uint32 // Team size for the pre-setup phase, using atomic for thread-safe access
+
+	scatteringAt time.Time    // The time when the match scattering will occur, used to determine when players are scattered in the match area
+	started      *atomic.Bool // Indicates if the match has started, used to determine if the match is in progress
 }
 
 // Practice returns the practice properties for the match.
@@ -78,10 +78,6 @@ func (prop *Properties) SetTeamSize(tz team.Size) {
 
 // ScatteringAt returns the time when the match scattering will occur.
 func (prop *Properties) ScatteringAt() time.Time {
-	if prop.scatteringAt.IsZero() {
-		panic("match/properties: ScatteringAt called before scattering time is set")
-	}
-
 	return prop.scatteringAt
 }
 

@@ -8,13 +8,11 @@ import (
 	"github.com/aabstractt/moose/participant"
 	"github.com/aabstractt/peex"
 	peexPlayer "github.com/aabstractt/peex/player"
-	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/scoreboard"
 	"github.com/df-mc/dragonfly/server/session"
-	"github.com/df-mc/dragonfly/server/world"
 	"go.uber.org/atomic"
-	"reflect"
+	"strings"
 	"time"
 	_ "unsafe"
 )
@@ -28,13 +26,6 @@ func (h joinHandler) HandleJoin(p *player.Player) {
 	m := match.Current()
 	if m == nil {
 		panic("participant/handler: joinHandler.HandleJoin called when no match is running")
-	}
-
-	data := dataFromEntityHandle(p.H())
-	// If the data is an empty EntityData, panic
-	// This means that the EntityHandle does not have the 'data' field set
-	if data == (world.EntityData{}) {
-		panic("participant/handler: dataFromEntityHandle cannot find 'data' field in EntityHandle for player " + p.Name())
 	}
 
 	sess := sessionFromPlayer(p)
@@ -68,7 +59,7 @@ func (h joinHandler) HandleJoin(p *player.Player) {
 
 			lineSlot := atomic.NewInt32(0)
 			for _, content := range h.waitingLayout.LinesFor(t, m, sess) {
-				if content == "" {
+				if strings.TrimSpace(content) == "" {
 					continue
 				}
 
@@ -81,7 +72,7 @@ func (h joinHandler) HandleJoin(p *player.Player) {
 	}()
 }
 
-func Inject(conf board.LayoutConfig, srv *server.Server) {
+func Inject(conf board.LayoutConfig) {
 	peexPlayer.JoinRegistry().Store(
 		joinHandler{
 			boardTitle:    lang.Colour(conf.Title),
@@ -92,23 +83,10 @@ func Inject(conf board.LayoutConfig, srv *server.Server) {
 
 	peexPlayer.QuitRegistry().Store(quitHandler{}, peex.NormalPriority)
 
-	for p := range srv.Accept() {
-		peexPlayer.Inject(srv, p)
+	for p := range moose.Srv.Accept() {
+		peexPlayer.Inject(moose.Srv, p)
 	}
 }
 
 //go:linkname sessionFromPlayer github.com/df-mc/dragonfly/server/player.(*Player).session
 func sessionFromPlayer(*player.Player) *session.Session
-
-// dataFromEntityHandle retrieves the EntityData from the EntityHandle.
-func dataFromEntityHandle(h *world.EntityHandle) world.EntityData {
-	field := reflect.ValueOf(h).Elem().FieldByName("data")
-	if !field.IsValid() || field.IsNil() {
-		var zero world.EntityData
-		return zero
-	} else if v, ok := field.Interface().(world.EntityData); ok {
-		return v
-	}
-
-	panic("participant/handler: dataFromEntityHandle cannot find 'data' field as world.EntityData in EntityHandle")
-}

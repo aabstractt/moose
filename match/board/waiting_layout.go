@@ -7,7 +7,7 @@ import (
 	"github.com/aabstractt/moose/match/scenario"
 	"github.com/aabstractt/moose/participant"
 	"github.com/df-mc/dragonfly/server/session"
-	"strings"
+	"log/slog"
 	"time"
 )
 
@@ -25,19 +25,25 @@ func NewWaitingLayout(lines []string) WaitingLayout {
 func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properties, s *session.Session) []string {
 	var lines []string
 	for _, id := range l.lines {
-		if strings.HasPrefix(id, "empty-") {
-			lines = append(lines, id)
-		} else if id == "scenarios" {
-			lines = append(lines, lang.BoardScenarios.BuildMany(l.applyScenarios())...)
+		if id == "scenarios" {
+			lines = append(lines, l.applyScenarios()...)
 		} else if id == "online-counter" {
 			lines = append(lines, lang.BoardOnlineCounter.Build(moose.Srv.PlayerCount(), moose.Srv.MaxPlayerCount()))
 		} else if id == "game-type" {
 			lines = append(lines, lang.BoardGameType.Build(prop.TeamSize().DisplayName()))
-		} else if id == "scattering-countdown" {
+		} else if id == "match-host" {
+			l := lang.BoardMatchHost.BuildMany("none")
+			slog.Info("match/board: match host is not set, using 'none' as default", "line", l)
+			lines = append(lines, l...)
+		} else if id == "scattering-in" {
 			remaining := prop.ScatteringAt().Sub(time.Now())
 			if remaining > 100*time.Millisecond { // 0.1 seconds
 				lines = append(lines, lang.BoardScatteringCountdown.Build(lang.FormatCountdown(remaining)))
+			} else {
+				lines = append(lines, "") // This line is used to indicate cannot be displayed
 			}
+		} else {
+			lines = append(lines, lang.Colour(id)) // Default case, just append the line identifier
 		}
 	}
 
@@ -45,17 +51,36 @@ func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properti
 }
 
 func (l WaitingLayout) applyScenarios() []string {
-	replacements := make([]string, 0, 3)
+	var (
+		replacements []any
+		counter      = 0
+	)
 	for set := range scenario.Values() {
 		if !set.Enabled() {
 			continue
 		}
 
-		replacements = append(replacements, set.Name())
-		if len(replacements) == 3 {
-			break
+		counter++
+
+		if counter > 3 {
+			continue
 		}
+
+		replacements = append(replacements, set.Name())
 	}
 
-	return replacements
+	for len(replacements) < 4 {
+		replacements = append(replacements, "") // Fill with empty strings if less than 3 scenarios
+	}
+
+	if len(replacements) < 4 {
+		panic("match/board: applyScenarios called with less than 4 scenarios, this should not happen")
+	}
+
+	msg := lang.BoardScenarios.BuildMany(replacements...)
+	if counter > 3 {
+		msg = append(msg, lang.BoardScenariosMoreThanExpected.Build(counter-3))
+	}
+
+	return msg
 }
