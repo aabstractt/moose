@@ -58,6 +58,7 @@ var (
 	BoardScenarios                 = newMessageAsset("board.scenarios.content", "first_scenario", "second_scenario", "third_scenario")
 	BoardScenariosMoreThanExpected = newMessageAsset("board.scenarios.more_than_expected", "exceeded_count")
 	BoardCleanProtection           = newMessageAsset("board.clean_protection", "remaining")
+	BoardDoNotDisturb              = newMessageAsset("board.do_not_disturb", "remaining")
 
 	registry map[string]any // payload is the raw data from the assets/messages.yml file.
 
@@ -250,4 +251,8 @@ func FormatCountdown(dur time.Duration) string {
 
 	// Format with just seconds: "ss.d"
 	return fmt.Sprintf("%d.%d", secondsInt, int((seconds-float64(secondsInt))*10))
+}
+
+func EmptyBoardLine(id int) string {
+	return colors[id]
 }

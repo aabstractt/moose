@@ -6,6 +6,8 @@ waiting:
   - 'scattering-in'
   - 'scenarios'
   - '&d'
+  - 'do-not-disturb'
+  - 'no-clean'
   - '  &7warfine.net'
 
 practice:

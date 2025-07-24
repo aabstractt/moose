@@ -23,7 +23,7 @@ func NewWaitingLayout(lines []string) WaitingLayout {
 
 func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properties, _ *session.Session) []string {
 	var lines []string
-	for _, id := range l.lines {
+	for index, id := range l.lines {
 		if id == "scenarios" {
 			lines = append(lines, l.applyScenarios()...)
 		} else if id == "online-counter" {
@@ -33,17 +33,11 @@ func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properti
 		} else if id == "match-host" {
 			lines = append(lines, lang.BoardMatchHost.BuildMany("None")...)
 		} else if id == "scattering-in" {
-			remaining := prop.ScatteringAt().Sub(time.Now())
-			if remaining > 100*time.Millisecond { // 0.1 seconds
+			if remaining := prop.ScatteringAt().Sub(time.Now()); remaining > 100*time.Millisecond { // 0.1 seconds
 				lines = append(lines, lang.BoardScatteringCountdown.Build(lang.FormatCountdown(remaining)))
-			} else {
-				lines = append(lines, "") // This line is used to indicate cannot be displayed
 			}
-		} else if id == "no-clean" {
-			remaining := track.CleanProtectionTrackable().Remaining()
-			if remaining > 100*time.Millisecond {
-				lines = append(lines, lang.BoardCleanProtection.BuildMany(lang.FormatCountdown(remaining))...)
-			}
+		} else if id == "clean-protection" || id == "do-not-disturb" {
+			lines = append(lines, cleanProtectionLines(index, track)...)
 		} else {
 			lines = append(lines, lang.Colour(id)) // Default case, just append the line identifier
 		}

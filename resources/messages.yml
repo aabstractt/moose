@@ -24,7 +24,6 @@ scenario:
       - "&fdamage from other players and"
       - "&fthe fire damage will be removed from you."
 
-
 board:
   online_counter: "&e&l│&r &fOnline: &c<online_count>/<max_slots>"
   game_type: "&e&l│&r &fMode: &c<value>"
