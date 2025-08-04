@@ -15,6 +15,16 @@ type Border struct {
 	injected *atomic.Bool
 }
 
+func newBorder() *Border {
+	return &Border{
+		firstShrinkAt:  time.Minute * 25, // Default to 60 seconds for
+		nextShrinkAt:   time.Time{},
+		initialSize:    atomic.NewUint32(100), // Default initial size of 100
+		currentSize:    atomic.NewUint32(100), // Start with the same size as initial size
+		injected:       atomic.NewBool(false),
+	}
+}
+
 // Inject initializes the border properties for the match.
 func (b *Border) Inject() {
 	if b.injected == nil {

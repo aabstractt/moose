@@ -6,6 +6,12 @@ defaults:
 match:
   timer_set: "<!defaults.prefix> &fThe match timer has been set to &e<countdown>&f!"
   timer_set_broadcast: "<!defaults.prefix> &fThe match start timer has been set to &e<countdown>&f!"
+
+  pvp_set: "<!defaults.prefix> &fThe PvP timer has been set to &e<countdown>&f!"
+  pvp_set_broadcast: "<!defaults.prefix> &fThe PvP timer has been set to &e<countdown>&f!"
+  heal_set: "<!defaults.prefix> &fThe final heal timer has been set to &e<countdown>&f!"
+  heal_set_broadcast: "<!defaults.prefix> &fThe final heal timer has been set to &e<countdown>&f!"
+
   scattering_broadcast_countdown: "<!defaults.prefix>&f The UHC will start scattering players in &e<remaining>&f!"
   scattering_broadcast_countdown_end: "&a&lAll players started getting teleported."
   successfully_scattered: "<!defaults.prefix> &aSuccessfully scattered &e<scattered_count>&f players around the world!"

@@ -41,9 +41,10 @@ func (h joinHandler) HandleJoin(p *player.Player) {
 		t.ToggleOffline()
 	}
 
+	match.ResetAttributes(p)
+
 	// Teleport the player to default spawn
 	p.Teleport(moose.SpawnWorld.Spawn().Vec3())
-	p.Inventory().Clear()
 
 	go func() {
 		tc := time.NewTicker(time.Millisecond * 100)
@@ -86,6 +87,7 @@ func Inject(conf board.LayoutConfig) {
 	peexPlayer.RespawnRegistry().Store(respawnHandler{}, peex.NormalPriority)
 	peexPlayer.DeathRegistry().Store(deathHandler{}, peex.NormalPriority)
 	peexPlayer.QuitRegistry().Store(quitHandler{}, peex.NormalPriority)
+	peexPlayer.HurtRegistry().Store(hurtHandler{}, peex.HighestPriority)
 
 	for p := range moose.Srv.Accept() {
 		peexPlayer.Inject(moose.Srv, p)

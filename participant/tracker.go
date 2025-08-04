@@ -101,7 +101,12 @@ func (t *Tracker) ToggleOffline() {
 		panic("participant/tracker: ToggleOffline called on a tracker without 'offline' initialized")
 	}
 
+	if t.practice == nil {
+		panic("participant/tracker: ToggleOffline called on a tracker without 'practice' initialized")
+	}
+
 	t.offline.Store(!t.offline.Load())
+	t.practice.Store(false) // When toggling offline, also toggle practice mode off.
 }
 
 // Practice returns whether the participant is currently playing in practice mode.
@@ -215,7 +220,7 @@ func Store(p *player.Player, s *session.Session) *Tracker {
 		name: p.Name(),
 
 		sess: s,
-		h: p.H(),
+		h:    p.H(),
 
 		died:     atomic.NewBool(false),
 		playing:  atomic.NewBool(false),

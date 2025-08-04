@@ -136,6 +136,12 @@ func (prop *Properties) startScatter() {
 		panic("match/properties: startScatter called with no players alive")
 	}
 
+	if w, err := moose.LoadWorld("match1"); err != nil {
+		panic("match/properties: startScatter called without a match world loaded: " + err.Error())
+	} else {
+		moose.MatchWorld = w
+	}
+
 	t := time.NewTicker(time.Second / 2) // Ticker to scatter players every 0.5 seconds
 	go func() {
 		defer t.Stop()
@@ -147,8 +153,12 @@ func (prop *Properties) startScatter() {
 
 			found := false
 			for part := range participant.All() {
-				if !part.Playing() || part.Died() || part.Offline() {
+				if part.Offline() || part.Playing() || part.Died() {
 					continue
+				}
+
+				if part.Practice() {
+					part.TogglePractice()
 				}
 
 				part.EntityHandle().ExecWorld(func(oldTxt *world.Tx, e world.Entity) {
@@ -179,6 +189,8 @@ func (prop *Properties) startScatter() {
 							panic("match/properties: StartScatter called on an Entity that is not a player.Player")
 						} else {
 							p.Teleport(RandomSpawn(newTx, prop.Border().InitialSize()))
+							part.SetPlaying(true) // Mark the participant as playing to prevent re-scattering
+
 							moose.ScatteredSize.Inc()
 						}
 					})
@@ -232,6 +244,8 @@ func (prop *Properties) start() (int, error) {
 	now := time.Now()
 	prop.startedAt = now
 
+	prop.b.Inject()
+
 	return chat.Global.WriteString(lang.MatchSuccessfullyScattered.Build(
 		moose.ScatteredSize.Load(),
 		lang.DurationToRoundedTime(prop.pvpAt),
@@ -270,15 +284,10 @@ func (prop *Properties) TickPvP(dur time.Duration) (int, error) {
 	}
 }
 
-// PvPEnableAt returns the time when PvP will be enabled in the match.
-func (prop *Properties) PvPEnableAt() time.Duration {
-	return prop.pvpAt
-}
-
-// SetPvPEnableAt sets the time when PvP will be enabled in the match.
-func (prop *Properties) SetPvPEnableAt(t time.Duration) {
+// SetPvpAt sets the time when PvP will be enabled in the match.
+func (prop *Properties) SetPvpAt(t time.Duration) {
 	if t <= time.Second {
-		panic("match/properties: SetPvPEnableAt called with zero time")
+		panic("match/properties: SetPvpAt called with zero time")
 	}
 
 	prop.pvpAt = t
@@ -445,6 +454,8 @@ func Current() *Properties {
 
 			prac: newPractice(),
 			tz:   atomic.NewUint32(uint32(team.SizeFFA)),
+
+			b: newBorder(),
 		}
 	})
 

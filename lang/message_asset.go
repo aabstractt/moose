@@ -18,6 +18,11 @@ var (
 	MatchTimerSet          = newMessageAsset("match.timer_set", "countdown")
 	MatchTimerSetBroadcast = newMessageAsset("match.timer_set_broadcast", "countdown")
 
+	MatchPvPSet           = newMessageAsset("match.pvp_set", "countdown")
+	MatchPvPSetBroadcast  = newMessageAsset("match.pvp_set_broadcast", "countdown")
+	MatchHealSet          = newMessageAsset("match.heal_set", "countdown")
+	MatchHealSetBroadcast = newMessageAsset("match.heal_set_broadcast", "countdown")
+
 	MatchScatteringBroadcastCountdownEnd = newMessageAsset("match.scattering_broadcast_countdown_end")
 	MatchScatteringBroadcastCountdown    = newMessageAsset(
 		"match.scattering_broadcast_countdown",
