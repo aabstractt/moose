@@ -1,9 +1,13 @@
 package participant
 
 import (
+	"errors"
+	"github.com/aabstractt/moose"
+	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/go-gl/mathgl/mgl64"
 	"go.uber.org/atomic"
 	"iter"
 	"maps"
@@ -59,6 +63,50 @@ func (t *Tracker) EntityHandle() *world.EntityHandle {
 	}
 
 	return t.h
+}
+
+func (t *Tracker) ApplyMatchAttributes(newTx *world.Tx, pos mgl64.Vec3) error {
+	if t.practice == nil {
+		return errors.New("tracker: trying to scatter a player without 'practice' initialized")
+	} else if t.h == nil {
+		return errors.New("tracker: trying to scatter a player without 'h' initialized")
+	}
+
+	t.practice.Store(false) // When scattering, also toggle practice mode off.
+
+	t.h.ExecWorld(func(oldTxt *world.Tx, e world.Entity) {
+		p, ok := e.(*player.Player)
+		if !ok || p == nil {
+			panic("match/properties: StartScatter called on an Entity that is not a player.Player")
+		}
+
+		for _, eff := range p.Effects() {
+			p.RemoveEffect(eff.Type())
+		}
+
+		p.Heal(p.MaxHealth(), entity.FoodHealingSource{})
+		p.SetGameMode(world.GameModeSurvival)
+		p.SetExperienceProgress(0)
+		p.SetExperienceLevel(0)
+		p.SetAbsorption(0)
+		p.SetOnFire(0)
+		p.SetFood(20)
+		p.Inventory().Clear()
+		p.Armour().Clear()
+
+		oldTxt.RemoveEntity(p) // Remove the player from his old world
+
+		if p, ok := newTx.AddEntity(t.h).(*player.Player); !ok {
+			panic("match/properties: StartScatter called on an Entity that is not a player.Player")
+		} else {
+			p.Teleport(pos)
+			t.SetPlaying(true) // Set the player as playing in the match
+		}
+
+		moose.ScatteredSize.Inc()
+	})
+
+	return nil
 }
 
 // Died returns whether the participant has died in the match.
@@ -133,7 +181,7 @@ func (t *Tracker) TogglePractice() {
 	}
 
 	t.practice.Store(!t.practice.Load())
-	
+
 	t.cleanProtTrackable.Stop()
 	t.dndTrackable.Stop()
 }

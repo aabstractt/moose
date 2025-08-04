@@ -6,13 +6,11 @@ import (
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/participant"
 	"github.com/aabstractt/moose/team"
-	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/world"
 	"go.uber.org/atomic"
 	"log/slog"
-	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -90,138 +88,69 @@ func (prop *Properties) Scattering() bool {
 	return prop.scattering.Load()
 }
 
-func (prop *Properties) TickScattering() (int, error) {
+func (prop *Properties) Scatter() error {
 	if prop.scatteringAt.IsZero() {
-		return 0, nil // No scattering time set, no broadcast needed
-	}
-
-	if prop.scattering == nil {
-		panic("match/properties: TickScattering called on a Properties without 'scattering' initialized")
-	}
-
-	if prop.scattering.Load() {
-		return 0, nil // Scattering is already in progress, no need to broadcast
-	}
-
-	now := time.Now()
-	if now.After(prop.scatteringAt) {
+		return errors.New("method 'ApplyMatchAttributes' called before 'SetScatteringAt' was called")
+	} else if prop.scattering == nil {
+		return errors.New("method 'ApplyMatchAttributes' called before 'scattering' was initialized")
+	} else if prop.scattering.Load() {
+		return errors.New("method 'ApplyMatchAttributes' called when scattering is already in progress")
+	} else if prop.playersAlive == nil {
+		return errors.New("method 'ApplyMatchAttributes' called without 'playersAlive' initialized")
+	} else if prop.playersAlive.Load() <= 0 {
+		return errors.New("method 'ApplyMatchAttributes' called with no players alive")
+	} else if prop.tz == nil {
+		return errors.New("method 'ApplyMatchAttributes' called without 'tz' initialized")
+	} else if w, err := moose.LoadWorld("match1"); err != nil {
+		return errors.New("method 'ApplyMatchAttributes' failed to load match world: " + err.Error())
+	} else {
 		prop.scattering.Store(true) // Set scattering to true, indicating scattering has started
-		prop.startScatter()
-
-		return chat.Global.WriteString(lang.MatchScatteringBroadcastCountdownEnd.Build())
-	}
-
-	if sec := lang.DurationToSeconds(prop.scatteringAt.Sub(now)); sec < 0 {
-		panic("match/properties: TickScattering called with negative time until scattering")
-	} else if index := slices.Index(moose.SecondsNeededToBroadcast, sec); index == -1 {
-		return 0, nil // No broadcast needed, not in the predefined countdowns
-	} else if index == moose.LastScatterBroadcasted {
-		return 0, nil // Already broadcasted this countdown, no need to repeat
-	} else {
-		moose.LastScatterBroadcasted = index // Update the last broadcasted index
-
-		return chat.Global.WriteString(lang.MatchScatteringBroadcastCountdown.Build(lang.SecondsToRoundedTime(sec)))
-	}
-}
-
-func (prop *Properties) startScatter() {
-	if prop.scatteringAt.IsZero() {
-		panic("match/properties: startScatter called on a Properties without 'scatteringAt' initialized")
-	}
-
-	if prop.scattering == nil {
-		panic("match/properties: startScatter called on a Properties without 'scattering' initialized")
-	}
-
-	if !prop.scattering.Load() {
-		panic("match/properties: startScatter called when scattering is not in progress")
-	}
-
-	if prop.playersAlive == nil {
-		panic("match/properties: startScatter called on a Properties without 'playersAlive' initialized")
-	}
-
-	if prop.playersAlive.Load() <= 0 {
-		panic("match/properties: startScatter called with no players alive")
-	}
-
-	if w, err := moose.LoadWorld("match1"); err != nil {
-		panic("match/properties: startScatter called without a match world loaded: " + err.Error())
-	} else {
 		moose.MatchWorld = w
-	}
 
-	t := time.NewTicker(time.Second / 2) // Ticker to scatter players every 0.5 seconds
-	go func() {
-		defer t.Stop()
-		for range t.C {
-			if moose.Srv == nil {
-				slog.Error("server is nil, exiting scatter ticker")
-				return
-			}
+		t := time.NewTicker(time.Millisecond * 750) // Ticker to search a participant to scatter every 750 milliseconds (0.75 seconds)
+		go func() {
+			defer t.Stop()
+			for range t.C {
+				if moose.Srv == nil {
+					slog.Error("server is nil, exiting scatter ticker")
+					return
+				}
 
-			found := false
-			for part := range participant.All() {
-				if part.Offline() || part.Playing() || part.Died() {
+				found := false
+				for part := range participant.All() {
+					if part.Offline() || part.Playing() || part.Died() {
+						continue
+					}
+
+					moose.MatchWorld.Exec(func(tx *world.Tx) {
+						if err := part.ApplyMatchAttributes(tx, RandomSpawn(tx, prop.b.InitialSize())); err != nil {
+							panic("match/properties: ApplyMatchAttributes failed: " + err.Error())
+						}
+					})
+
+					found = true
+
+					break
+				}
+
+				if found {
 					continue
 				}
 
-				if part.Practice() {
-					part.TogglePractice()
+				if _, err := prop.inject(); err != nil {
+					panic(err)
 				}
 
-				part.EntityHandle().ExecWorld(func(oldTxt *world.Tx, e world.Entity) {
-					p, ok := e.(*player.Player)
-					if !ok || p == nil {
-						panic("match/properties: StartScatter called on an Entity that is not a player.Player")
-					}
-
-					for _, eff := range p.Effects() {
-						p.RemoveEffect(eff.Type())
-					}
-
-					p.Heal(p.MaxHealth(), entity.FoodHealingSource{})
-					p.SetGameMode(world.GameModeSurvival)
-					p.SetExperienceProgress(0)
-					p.SetExperienceLevel(0)
-					p.SetAbsorption(0)
-					p.SetOnFire(0)
-					p.SetFood(20)
-					p.Inventory().Clear()
-					p.Armour().Clear()
-
-					oldTxt.RemoveEntity(p) // Remove the player from his old world
-
-					moose.MatchWorld.Exec(func(newTx *world.Tx) {
-						ent := newTx.AddEntity(part.EntityHandle())
-						if p, ok := ent.(*player.Player); !ok {
-							panic("match/properties: StartScatter called on an Entity that is not a player.Player")
-						} else {
-							p.Teleport(RandomSpawn(newTx, prop.Border().InitialSize()))
-							part.SetPlaying(true) // Mark the participant as playing to prevent re-scattering
-
-							moose.ScatteredSize.Inc()
-							slog.Info("match/properties: new player scattered", "player", p.Name(), "size", moose.ScatteredSize.Load())
-						}
-					})
-				})
-
-				found = true
-
-				break
+				t.Stop()
 			}
+		}()
+	}
 
-			if found {
-				continue
-			}
+	if _, err := chat.Global.WriteString(lang.MatchScatteringBroadcastCountdownEnd.Build()); err != nil {
+		return errors.New("match/properties: ApplyMatchAttributes broadcast failed: " + err.Error())
+	}
 
-			if _, err := prop.inject(); err != nil {
-				panic(err)
-			}
-
-			t.Stop()
-		}
-	}()
+	return nil
 }
 
 func (prop *Properties) inject() (int, error) {
@@ -280,35 +209,13 @@ func (prop *Properties) inject() (int, error) {
 	return chat.Global.WriteString(lang.MatchSuccessfullyScattered.Build(moose.ScatteredSize.Load()))
 }
 
-func (prop *Properties) TickPvP(dur time.Duration) (int, error) {
+// PvPAt returns the time when PvP will be enabled in the match.
+func (prop *Properties) PvPAt() time.Duration {
 	if prop.pvpAt <= time.Second {
-		panic("match/properties: TickPvP called on a Properties without 'pvpAt' initialized")
+		panic("match/properties: PvPAt called on a Properties without 'pvpAt' initialized")
 	}
 
-	if prop.pvp == nil {
-		panic("match/properties: TickPvP called on a Properties without 'pvp' initialized")
-	}
-
-	if prop.pvp.Load() {
-		return 0, nil // PvP is already enabled, no need to broadcast
-	}
-
-	if dur > prop.pvpAt {
-		prop.pvp.Store(true)
-		return chat.Global.WriteString(lang.MatchPvPBroadcastCountdownEnd.Build())
-	}
-
-	if sec := lang.DurationToSeconds(prop.pvpAt - dur); sec < 0 {
-		return 0, errors.New("match/properties: TickPvP called with negative time until PvP enable")
-	} else if index := slices.Index(moose.SecondsNeededToBroadcast, sec); index == -1 {
-		return 0, nil // No broadcast needed, not in the predefined countdowns
-	} else if index == moose.LastPvPBroadcasted {
-		return 0, nil // Already broadcasted this countdown, no need to repeat
-	} else {
-		moose.LastPvPBroadcasted = index // Update the last broadcasted index
-
-		return chat.Global.WriteString(lang.MatchPvPBroadcastCountdown.Build(lang.SecondsToRoundedTime(sec)))
-	}
+	return prop.pvpAt
 }
 
 // SetPvpAt sets the time when PvP will be enabled in the match.
@@ -329,35 +236,22 @@ func (prop *Properties) PvP() bool {
 	return prop.pvp.Load()
 }
 
-func (prop *Properties) TickHeal(dur time.Duration) (int, error) {
-	if prop.healAt <= time.Second {
-		panic("match/properties: TickHeal called on a Properties without 'healAt' initialized")
+func (prop *Properties) EnablePvP() error {
+	if prop.pvp == nil {
+		return errors.New("match/properties: EnablePvP called on a Properties without 'pvp' initialized")
 	}
 
-	if prop.healed == nil {
-		panic("match/properties: TickHeal called on a Properties without 'healed' initialized")
+	if prop.pvp.Load() {
+		return errors.New("match/properties: EnablePvP called when PvP is already enabled")
 	}
 
-	if prop.healed.Load() {
-		return 0, nil // Players have already been healed, no need to heal again
+	prop.pvp.Store(true) // Set PvP to true, indicating PvP is enabled
+
+	if _, err := chat.Global.WriteString(lang.MatchPvPBroadcastCountdownEnd.Build()); err != nil {
+		return errors.New("match/properties: EnablePvP broadcast failed: " + err.Error())
 	}
 
-	if dur > prop.healAt {
-		prop.healed.Store(true)
-		return chat.Global.WriteString(lang.MatchHealBroadcastCountdownEnd.Build())
-	}
-
-	if sec := lang.DurationToSeconds(prop.healAt - dur); sec < 0 {
-		panic("match/properties: TickHeal called with negative time until heal")
-	} else if index := slices.Index(moose.SecondsNeededToBroadcast, sec); index == -1 {
-		return 0, nil // No broadcast needed, not in the predefined countdowns
-	} else if index == moose.LastFinalHealBroadcasted {
-		return 0, nil // Already broadcasted this countdown, no need to repeat
-	} else {
-		moose.LastFinalHealBroadcasted = index // Update the last broadcasted index
-
-		return chat.Global.WriteString(lang.MatchHealBroadcastCountdown.Build(lang.SecondsToRoundedTime(sec)))
-	}
+	return nil
 }
 
 // HealAt returns the time when players will be healed in the match.
@@ -385,6 +279,36 @@ func (prop *Properties) Healed() bool {
 	}
 
 	return prop.healed.Load()
+}
+
+func (prop *Properties) Heal(tx *world.Tx) error {
+	if prop.healed == nil {
+		return errors.New("match/properties: Heal called on a Properties without 'healed' initialized")
+	}
+
+	if prop.healed.Load() {
+		return errors.New("match/properties: Heal called when players have already been healed")
+	}
+
+	prop.healed.Store(true) // Set healed to true, indicating players have been healed
+
+	for ent := range tx.Players() {
+		if p, ok := ent.(*player.Player); !ok {
+			return errors.New("match/properties: Heal called on an Entity that is not a player.Player")
+		} else if p == nil {
+			return errors.New("match/properties: Heal called on a nil player.Player")
+		} else if prop := participant.ByXUID(p.XUID()); prop == nil {
+			return errors.New("match/properties: Heal called on a player that is not a participant")
+		} else {
+			p.Heal(p.MaxHealth(), nil) // Heal the player to their maximum health
+		}
+	}
+
+	if _, err := chat.Global.WriteString(lang.MatchHealBroadcastCountdownEnd.Build()); err != nil {
+		return errors.New("match/properties: Heal broadcast failed: " + err.Error())
+	}
+
+	return nil
 }
 
 // Practice returns the practice properties for the match.
@@ -451,12 +375,11 @@ func (prop *Properties) Duration() time.Duration {
 	return prop.duration
 }
 
-// TickDuration calculates the duration of the match since it started.
-// It should be called after the match has started to update the duration property.
-// It panics if the 'startedAt' time is not initialized.
-func (prop *Properties) TickDuration() time.Duration {
+// CalculateDuration calculates and returns the duration of the match since it started.
+// It updates the duration field with the current time minus the startedAt time.
+func (prop *Properties) CalculateDuration() time.Duration {
 	if prop.startedAt.IsZero() {
-		panic("match/properties: TickDuration called on a Properties without 'startedAt' initialized")
+		panic("match/properties: CalculateDuration called on a Properties without 'startedAt' initialized")
 	}
 
 	prop.duration = time.Now().Sub(prop.startedAt)

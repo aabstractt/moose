@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"github.com/aabstractt/moose"
+	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/match/board"
 	mcmd "github.com/aabstractt/moose/match/cmd"
@@ -12,9 +14,11 @@ import (
 	tcmd "github.com/aabstractt/moose/team/cmd"
 	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/player/chat"
+	"github.com/df-mc/dragonfly/server/world"
 	"github.com/pelletier/go-toml"
 	"log/slog"
 	"os"
+	"slices"
 	"time"
 )
 
@@ -61,7 +65,7 @@ func main() {
 
 			m.SetPlayersAlive(int32(aliveSize))
 
-			if _, err := m.TickScattering(); err != nil {
+			if err := tickStarting(m); err != nil {
 				panic("match tick scattering: " + err.Error())
 			}
 
@@ -69,12 +73,14 @@ func main() {
 				continue
 			}
 
-			dur := m.TickDuration()
-			if _, err := m.TickPvP(dur); err != nil {
-				panic("match tick PvP: " + err.Error())
-			} else if _, err := m.TickHeal(dur); err != nil {
-				panic("match tick heal: " + err.Error())
-			}
+			dur := m.CalculateDuration()
+			moose.MatchWorld.Exec(func(tx *world.Tx) {
+				if err := tickPvP(m, dur); err != nil {
+					panic("match tick PvP: " + err.Error())
+				} else if err := tickHeal(m, tx, dur); err != nil {
+					panic("match tick heal: " + err.Error())
+				}
+			})
 		}
 	}()
 
@@ -86,6 +92,72 @@ func main() {
 	scenario.Inject()
 	// Inject the handlers for player
 	phandler.Inject(board.Read())
+}
+
+func tickStarting(prop *match.Properties) error {
+	if prop.Scattering() {
+		return nil // Scattering has already started, no need to tick
+	} else if scatterAt := prop.ScatteringAt(); scatterAt.IsZero() {
+		return nil
+	} else if now := time.Now(); now.After(scatterAt) {
+		return prop.Scatter()
+	} else if sec := lang.DurationToSeconds(scatterAt.Sub(now)); sec < 0 {
+		return errors.New("tickStarting: negative time until scattering")
+	} else if index := slices.Index(moose.SecondsNeededToBroadcast, sec); index == -1 {
+		return nil // No broadcast needed, not in the predefined countdowns
+	} else if index == moose.LastScatterBroadcasted {
+		return nil // Already broadcasted this countdown, no need to repeat
+	} else if _, err := chat.Global.WriteString(lang.MatchScatteringBroadcastCountdown.Build(lang.SecondsToRoundedTime(sec))); err != nil {
+		return fmt.Errorf("broadcast scattering countdown: %v", err)
+	} else {
+		moose.LastScatterBroadcasted = index // Update the last broadcasted index
+	}
+
+	return nil
+}
+
+func tickPvP(prop *match.Properties, dur time.Duration) error {
+	if prop.PvP() {
+		return nil
+	} else if pvpAt := prop.PvPAt(); pvpAt <= time.Second {
+		return errors.New("tickPvP: not enough time to tick")
+	} else if dur > pvpAt {
+		return prop.EnablePvP()
+	} else if sec := lang.DurationToSeconds(pvpAt - dur); sec < 0 {
+		return errors.New("tickPvP: not enough time to tick")
+	} else if index := slices.Index(moose.SecondsNeededToBroadcast, sec); index == -1 {
+		return nil // No broadcast needed, not in the predefined countdowns
+	} else if index == moose.LastPvPBroadcasted {
+		return nil // Already broadcasted this countdown, no need to repeat
+	} else if _, err := chat.Global.WriteString(lang.MatchPvPBroadcastCountdown.Build(lang.SecondsToRoundedTime(sec))); err != nil {
+		return fmt.Errorf("broadcast PvP countdown: %v", err)
+	} else {
+		moose.LastPvPBroadcasted = index // Update the last broadcasted index
+	}
+
+	return nil
+}
+
+func tickHeal(prop *match.Properties, tx *world.Tx, dur time.Duration) error {
+	if prop.Healed() {
+		return nil // Players have already been healed, no need to heal again
+	} else if healAt := prop.HealAt(); healAt <= time.Second {
+		panic("match/properties: TickHeal called on a Properties without 'healAt' initialized")
+	} else if dur > healAt {
+		return prop.Heal(tx)
+	} else if sec := lang.DurationToSeconds(healAt - dur); sec < 0 {
+		panic("match/properties: TickHeal called with negative time until heal")
+	} else if index := slices.Index(moose.SecondsNeededToBroadcast, sec); index == -1 {
+		return nil // No broadcast needed, not in the predefined countdowns
+	} else if index == moose.LastFinalHealBroadcasted {
+		return nil // Already broadcasted this countdown, no need to repeat
+	} else if _, err := chat.Global.WriteString(lang.MatchHealBroadcastCountdown.Build(lang.SecondsToRoundedTime(sec))); err != nil {
+		return fmt.Errorf("broadcast heal countdown: %v", err)
+	} else {
+		moose.LastFinalHealBroadcasted = index // Update the last broadcasted index
+	}
+
+	return nil
 }
 
 // readConfig reads the configuration from the config.toml file, or creates the
