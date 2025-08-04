@@ -51,6 +51,7 @@ var (
 		"player", "online_count",
 	)
 
+	BoardPlayerPing                = newMessageAsset("board.player_ping", "ping")
 	BoardOnlineCounter             = newMessageAsset("board.online_counter", "online_count", "max_slots")
 	BoardGameType                  = newMessageAsset("board.game_type", "value")
 	BoardMatchHost                 = newMessageAsset("board.match_host", "name")

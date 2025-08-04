@@ -1,13 +1,15 @@
 title: '&c&lWarfine&r&6 - &fUHC'
 waiting:
+  - 'ping'
   - 'online-counter'
   - 'game-type'
   - 'match-host'
   - 'scattering-in'
+  - ''
   - 'scenarios'
-  - '&d'
+  - ''
   - 'do-not-disturb'
-  - 'no-clean'
+  - 'clean-protection'
   - '  &7warfine.net'
 
 practice:

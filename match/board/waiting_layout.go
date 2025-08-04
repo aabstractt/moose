@@ -21,7 +21,7 @@ func NewWaitingLayout(lines []string) WaitingLayout {
 	return WaitingLayout{lines: lines}
 }
 
-func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properties, _ *session.Session) []string {
+func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properties, sess *session.Session) []string {
 	var lines []string
 	for index, id := range l.lines {
 		if id == "scenarios" {
@@ -38,6 +38,8 @@ func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properti
 			}
 		} else if id == "clean-protection" || id == "do-not-disturb" {
 			lines = append(lines, cleanProtectionLines(index, track)...)
+		} else if id == "ping" {
+			lines = append(lines, lang.BoardPlayerPing.BuildMany(sess.Latency().Milliseconds())...)
 		} else {
 			lines = append(lines, lang.Colour(id)) // Default case, just append the line identifier
 		}

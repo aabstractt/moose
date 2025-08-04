@@ -32,4 +32,4 @@ require (
 )
 
 // Using dragonfly but with custom path
-replace github.com/df-mc/dragonfly => /Users/xaviermtz/Documents/GitHub/Resources/dragonfly/
+//replace github.com/df-mc/dragonfly => /Users/xaviermtz/Documents/GitHub/Resources/dragonfly/

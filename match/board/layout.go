@@ -5,6 +5,8 @@ import (
 	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/participant"
 	"github.com/df-mc/dragonfly/server/session"
+	"github.com/sandertv/gophertunnel/minecraft/text"
+	"log/slog"
 	"time"
 )
 
@@ -24,7 +26,9 @@ func cleanProtectionLines(id int, track *participant.Tracker) []string {
 	}
 
 	if len(lines) > 0 {
-		lines = append(lines, lang.EmptyBoardLine(id))
+		lines = append(lines, text.Amethyst)
+
+		slog.Info("Board: Clean Protection and Do Not Disturb lines", "size", len(lines), "id", id)
 	}
 
 	return lines

@@ -104,13 +104,6 @@ func (prac *Practice) ToggleEnabled() {
 // It updates the player's attributes if they join the practice mode.
 // If the player leaves the practice mode, they will be teleported to the spawn world.
 func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
-	part := participant.ByXUID(p.XUID())
-	if part == nil {
-		panic("match/practice: Submit called with a player that is not a participant")
-	}
-
-	part.TogglePractice()
-
 	var (
 		msgToBroadcast lang.MessageAsset
 		msgToSender    lang.MessageAsset

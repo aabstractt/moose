@@ -25,6 +25,9 @@ scenario:
       - "&fthe fire damage will be removed from you."
 
 board:
+  player_ping:
+    - "&e&l│&r &fPing: &c<ping>ms"
+    - "&o"
   online_counter: "&e&l│&r &fOnline: &c<online_count>/<max_slots>"
   game_type: "&e&l│&r &fMode: &c<value>"
   scattering_countdown: "&e&l│&r &fScattering in: &c<remaining>"
