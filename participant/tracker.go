@@ -124,7 +124,35 @@ func (t *Tracker) TogglePractice() {
 		panic("participant/tracker: TogglePractice called on a tracker without 'practice' initialized")
 	}
 
+	if t.cleanProtTrackable == nil {
+		panic("participant/tracker: TogglePractice called on a tracker without 'cleanProtTrackable' initialized")
+	}
+
+	if t.dndTrackable == nil {
+		panic("participant/tracker: TogglePractice called on a tracker without 'dndTrackable' initialized")
+	}
+
 	t.practice.Store(!t.practice.Load())
+	
+	t.cleanProtTrackable.Stop()
+	t.dndTrackable.Stop()
+}
+
+func (t *Tracker) KDR() float64 {
+	if t.ffaDeaths == nil {
+		panic("participant/tracker: KDR called on a tracker without 'ffaDeaths' initialized")
+	}
+
+	if t.ffaKills == nil {
+		panic("participant/tracker: KDR called on a tracker without 'ffaKills' initialized")
+	}
+
+	deaths := t.ffaDeaths.Load()
+	if deaths == 0 {
+		return float64(t.ffaKills.Load()) // If no deaths, return kills as KDR.
+	}
+
+	return float64(t.ffaKills.Load()) / float64(deaths) // Calculate KDR as kills divided by deaths.
 }
 
 // FFAKills returns the number of kills in FFA mode.
@@ -194,6 +222,24 @@ func All() iter.Seq[*Tracker] {
 	}
 
 	return maps.Values(values)
+}
+
+func AtPracticeSize() int {
+	valuesMu.RLock()
+	defer valuesMu.RUnlock()
+
+	if values == nil {
+		panic("participant/tracker: AtPracticeSize() called before initialization")
+	}
+
+	count := 0
+	for _, t := range values {
+		if t.Practice() {
+			count++
+		}
+	}
+
+	return count
 }
 
 func ByXUID(xuid string) *Tracker {

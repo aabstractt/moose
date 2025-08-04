@@ -21,7 +21,7 @@ func NewWaitingLayout(lines []string) WaitingLayout {
 	return WaitingLayout{lines: lines}
 }
 
-func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properties, sess *session.Session) []string {
+func (l WaitingLayout) LinesFor(_ *participant.Tracker, prop *match.Properties, sess *session.Session) []string {
 	now := time.Now()
 	var lines []string
 	for index, id := range l.lines {
@@ -37,8 +37,6 @@ func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properti
 			if remaining := prop.ScatteringAt().Sub(now); remaining >= 100*time.Millisecond {
 				lines = append(lines, lang.BoardScatteringCountdown.Build(lang.FormatCountdown(remaining)))
 			}
-		} else if id == "do-not-disturb" || id == "empty-protection" || id == "clean-protection" {
-			lines = append(lines, cleanProtectionLines(index, id, now, track, prop)...)
 		} else if id == "ping" {
 			lines = append(lines, lang.BoardPlayerPing.BuildMany(sess.Latency().Milliseconds())...)
 		} else if id == "" {

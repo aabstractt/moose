@@ -13,17 +13,17 @@ type Layout interface {
 	LinesFor(track *participant.Tracker, prop *match.Properties, s *session.Session) []string
 }
 
-func cleanProtectionLines(index int, str string, now time.Time, track *participant.Tracker, prop *match.Properties) []string {
+func cleanProtectionLines(index int, str string, track *participant.Tracker) []string {
 	var lines []string
 
+	cleanRemaining := track.CleanProtectionTrackable().Remaining()
 	dndRemaining := track.DoNotDisturbTrackable().Remaining()
-	scatteringRemaining := prop.ScatteringAt().Sub(now)
 
-	if scatteringRemaining >= 100*time.Millisecond && str == "scattering-in" {
-		lines = append(lines, lang.BoardScatteringCountdown.Build(lang.FormatCountdown(scatteringRemaining)))
+	if cleanRemaining >= 100*time.Millisecond && str == "clean-protection" {
+		lines = append(lines, lang.BoardCleanProtection.Build(lang.FormatCountdown(cleanRemaining)))
 	} else if dndRemaining >= 100*time.Millisecond && str == "do-not-disturb" {
 		lines = append(lines, lang.BoardDoNotDisturb.Build(lang.FormatCountdown(dndRemaining)))
-	} else if dndRemaining >= 100*time.Millisecond && scatteringRemaining >= 100*time.Millisecond && str == "empty-protection" {
+	} else if dndRemaining >= 100*time.Millisecond && cleanRemaining >= 100*time.Millisecond && str == "empty-protection" {
 		lines = append(lines, lang.EmptyBoardLine(index))
 	}
 

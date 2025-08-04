@@ -10,8 +10,9 @@ type LayoutConfig struct {
 	Title    string   `yaml:"title"`
 	Waiting  []string `yaml:"waiting"`  // Lines to be displayed when waiting for players to join
 	Practice []string `yaml:"practice"` // Lines to be displayed in practice mode
-	
+
 	Scattering []string `yaml:"scattering"` // Lines to be displayed during scattering
+	Started    []string `yaml:"started"`
 }
 
 func Read() LayoutConfig {

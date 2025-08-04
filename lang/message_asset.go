@@ -28,10 +28,9 @@ var (
 		"match.scattering_broadcast_countdown",
 		"remaining",
 	)
-	MatchSuccessfullyScattered = newMessageAsset(
-		"match.successfully_scattered",
-		"scattered_count", "pvp_at", "heal_at",
-	)
+	MatchSuccessfullyScattered = newMessageAsset("match.successfully_scattered", "scattered_count")
+	MatchSuccessfullyStarted   = newMessageAsset("match.successfully_started", "pvp_remaining", "border_remaining")
+
 	MatchPvPBroadcastCountdown = newMessageAsset(
 		"match.pvp_broadcast_countdown",
 		"remaining",
@@ -80,8 +79,17 @@ var (
 		"player", "online_count",
 	)
 
-	BoardPlayerPing                = newMessageAsset("board.player_ping", "ping")
-	BoardOnlineCounter             = newMessageAsset("board.online_counter", "online_count", "max_slots")
+	BoardPracticeOnlineCounter = newMessageAsset("board.practice_online_counter", "online_count", "practice_count")
+	BoardPracticeKills         = newMessageAsset("board.practice_kills", "amount", "kdr")
+
+	BoardPlayerPing    = newMessageAsset("board.player_ping", "ping")
+	BoardOnlineCounter = newMessageAsset("board.online_counter", "online_count", "max_slots")
+
+	BoardGameTime               = newMessageAsset("board.game_time", "duration")
+	BoardRemainingCounter       = newMessageAsset("board.remaining_counter", "count", "max_count")
+	BoardBorderWithoutRemaining = newMessageAsset("board.border_without_remaining", "size")
+	BoardBorderWithRemaining    = newMessageAsset("board.border_with_remaining", "size", "remaining")
+
 	BoardGameType                  = newMessageAsset("board.game_type", "value")
 	BoardMatchHost                 = newMessageAsset("board.match_host", "name")
 	BoardScatteringCountdown       = newMessageAsset("board.scattering_countdown", "remaining")
@@ -264,26 +272,6 @@ func Colour(s string) string {
 	return minecraftReplacer.Replace(s)
 }
 
-func FormatCountdown(dur time.Duration) string {
-	if dur < 100*time.Millisecond { // If the duration is less than 100 milliseconds, return "00:00"
-		return ""
-	}
-
-	totalSeconds := float64(dur.Milliseconds()) / 1000.0
-
-	minutes := int(totalSeconds) / 60
-	seconds := totalSeconds - float64(minutes*60)
-
-	secondsInt := int(math.Floor(seconds))
-	if minutes > 0 {
-		// Format with minutes: "m:ss.d"
-		return fmt.Sprintf("%d:%02d", minutes, secondsInt)
-	}
-
-	// Format with just seconds: "ss.d"
-	return fmt.Sprintf("%d.%d", secondsInt, int((seconds-float64(secondsInt))*10)) + "s"
-}
-
 func DurationToRoundedTime(dur time.Duration) string {
 	return SecondsToRoundedTime(DurationToSeconds(dur))
 }
@@ -310,6 +298,60 @@ func DurationToSeconds(dur time.Duration) int {
 	}
 
 	return int(dur.Milliseconds() / 1000)
+}
+
+func FormatCountdown(dur time.Duration) string {
+	if dur < 100*time.Millisecond { // If the duration is less than 100 milliseconds, return "00:00"
+		return ""
+	}
+
+	totalSeconds := float64(dur.Milliseconds()) / 1000.0
+
+	minutes := int(totalSeconds) / 60
+	seconds := totalSeconds - float64(minutes*60)
+
+	secondsInt := int(math.Floor(seconds))
+	if minutes > 0 {
+		// Format with minutes: "m:ss.d"
+		return fmt.Sprintf("%d:%02d", minutes, secondsInt)
+	}
+
+	// Format with just seconds: "ss.d"
+	return fmt.Sprintf("%d.%d", secondsInt, int((seconds-float64(secondsInt))*10)) + "s"
+}
+
+func NiceBorderTime(dur time.Duration) string {
+	if dur < 100*time.Millisecond { // If the duration is less than 100 milliseconds, return "0s"
+		return "0s"
+	}
+
+	totalSeconds := float64(dur.Milliseconds()) / 1000.0
+
+	minutes := int(totalSeconds) / 60
+	if minutes > 0 {
+		return fmt.Sprintf("%dm", minutes)
+	}
+
+	// Format with just seconds: "ss.d"
+	seconds := totalSeconds - float64(minutes*60)
+	secondsInt := int(math.Floor(seconds))
+	return fmt.Sprintf("%d.%d", secondsInt, int((seconds-float64(secondsInt))*10)) + "s"
+}
+
+func NiceGameTime(dur time.Duration) string {
+	if dur < 100*time.Millisecond { // If the duration is less than 100 milliseconds, return "0s"
+		return "00:00"
+	}
+
+	totalSeconds := float64(dur.Milliseconds()) / 1000.0
+
+	minutes := int(totalSeconds) / 60
+	seconds := totalSeconds - float64(minutes*60)
+	if minutes >= 60 {
+		return fmt.Sprintf("%02d:%02d:%02d", minutes / 60, minutes % 60, int(seconds))
+	} else {
+		return fmt.Sprintf("%02d:%02d", minutes, int(seconds))
+	}
 }
 
 func EmptyBoardLine(id int) string {

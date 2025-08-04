@@ -34,7 +34,7 @@ type Properties struct {
 	scatteringAt time.Time    // The time when the match scattering will occur, used to determine when players are scattered in the match area
 	scattering   *atomic.Bool // Whether the match scattering is in progress, used to determine if players are being scattered
 
-	pvpAt  time.Duration // The time when PvP will be enabled in the match, used to determine when players can start attacking each other
+	pvpAt  time.Duration // The time when PvP will be enabled in the match, used to determine when players can inject attacking each other
 	pvp    *atomic.Bool  // Whether PvP is enabled in the match, used to determine if players can attack each other
 	healAt time.Duration // The time when players will be healed in the match, used to determine when players will be healed
 	healed *atomic.Bool  // Whether players have been healed in the match, used to determine if players have been healed
@@ -79,6 +79,15 @@ func (prop *Properties) SetScatteringAt(t time.Time) {
 	}
 
 	prop.scatteringAt = t
+}
+
+// Scattering returns whether the match scattering is in progress.
+func (prop *Properties) Scattering() bool {
+	if prop.scattering == nil {
+		panic("match/properties: Scattering called on a Properties without 'scattering' initialized")
+	}
+
+	return prop.scattering.Load()
 }
 
 func (prop *Properties) TickScattering() (int, error) {
@@ -192,6 +201,7 @@ func (prop *Properties) startScatter() {
 							part.SetPlaying(true) // Mark the participant as playing to prevent re-scattering
 
 							moose.ScatteredSize.Inc()
+							slog.Info("match/properties: new player scattered", "player", p.Name(), "size", moose.ScatteredSize.Load())
 						}
 					})
 				})
@@ -205,7 +215,7 @@ func (prop *Properties) startScatter() {
 				continue
 			}
 
-			if _, err := prop.start(); err != nil {
+			if _, err := prop.inject(); err != nil {
 				panic(err)
 			}
 
@@ -214,43 +224,60 @@ func (prop *Properties) startScatter() {
 	}()
 }
 
-func (prop *Properties) start() (int, error) {
+func (prop *Properties) inject() (int, error) {
 	if !prop.startedAt.IsZero() {
-		return 0, errors.New("match/properties: start called on a Properties that has already started")
+		return 0, errors.New("match/properties: inject called on a Properties that has already started")
 	}
 
 	if prop.pvpAt <= time.Second {
-		return 0, errors.New("match/properties: start called without 'pvpAt' initialized")
+		return 0, errors.New("match/properties: inject called without 'pvpAt' initialized")
 	}
 
 	if prop.pvp == nil {
-		return 0, errors.New("match/properties: start called without 'pvp' initialized")
+		return 0, errors.New("match/properties: inject called without 'pvp' initialized")
 	}
 
 	if prop.healAt <= time.Second {
-		return 0, errors.New("match/properties: start called without 'healAt' initialized")
+		return 0, errors.New("match/properties: inject called without 'healAt' initialized")
 	}
 
 	if prop.healed == nil {
-		return 0, errors.New("match/properties: start called without 'healed' initialized")
+		return 0, errors.New("match/properties: inject called without 'healed' initialized")
 	}
 
 	if prop.tz == nil {
-		return 0, errors.New("match/properties: start called without 'tz' initialized")
+		return 0, errors.New("match/properties: inject called without 'tz' initialized")
 	}
 
 	prop.duration = 0 // Reset duration to zero when the match starts
 
-	now := time.Now()
-	prop.startedAt = now
+	time.AfterFunc(time.Second*10, func() {
+		prop.startedAt = time.Now()
 
-	prop.b.Inject()
+		moose.MatchWorld.Exec(func(tx *world.Tx) {
+			prop.b.Inject(tx)
 
-	return chat.Global.WriteString(lang.MatchSuccessfullyScattered.Build(
-		moose.ScatteredSize.Load(),
-		lang.DurationToRoundedTime(prop.pvpAt),
-		lang.DurationToRoundedTime(prop.healAt),
-	))
+			for ent := range tx.Players() {
+				p, ok := ent.(*player.Player)
+				if !ok {
+					panic("match/properties: inject called on an Entity that is not a player.Player")
+				}
+
+				if p == nil {
+					panic("match/properties: inject called on a nil player.Player")
+				}
+
+				p.SetMobile()
+				p.Message(lang.MatchSuccessfullyStarted.Build(
+					lang.DurationToRoundedTime(prop.pvpAt),
+					lang.DurationToRoundedTime(prop.healAt),
+					lang.DurationToRoundedTime(prop.b.firstShrinkAt),
+				))
+			}
+		})
+	})
+
+	return chat.Global.WriteString(lang.MatchSuccessfullyScattered.Build(moose.ScatteredSize.Load()))
 }
 
 func (prop *Properties) TickPvP(dur time.Duration) (int, error) {

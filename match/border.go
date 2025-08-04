@@ -1,6 +1,8 @@
 package match
 
 import (
+	"github.com/aabstractt/moose/lang"
+	"github.com/df-mc/dragonfly/server/world"
 	"go.uber.org/atomic"
 	"time"
 )
@@ -17,16 +19,16 @@ type Border struct {
 
 func newBorder() *Border {
 	return &Border{
-		firstShrinkAt:  time.Minute * 25, // Default to 60 seconds for
-		nextShrinkAt:   time.Time{},
-		initialSize:    atomic.NewUint32(100), // Default initial size of 100
-		currentSize:    atomic.NewUint32(100), // Start with the same size as initial size
-		injected:       atomic.NewBool(false),
+		firstShrinkAt: time.Minute * 25, // Default to 60 seconds for
+		nextShrinkAt:  time.Time{},
+		initialSize:   atomic.NewUint32(100), // Default initial size of 100
+		currentSize:   atomic.NewUint32(100), // Start with the same size as initial size
+		injected:      atomic.NewBool(false),
 	}
 }
 
 // Inject initializes the border properties for the match.
-func (b *Border) Inject() {
+func (b *Border) Inject(tx *world.Tx) {
 	if b.injected == nil {
 		panic("match/border: Inject called on a Border without 'injected' initialized")
 	}
@@ -137,4 +139,17 @@ func (b *Border) Shrink() {
 
 	// Reset the next shrink time to the first shrink time.
 	b.nextShrinkAt = time.Now().Add(b.firstShrinkAt)
+}
+
+func (b *Border) Board() string {
+	if b.NextSize() == 0 {
+		return lang.BoardBorderWithoutRemaining.Build(20)
+	}
+
+	remaining := b.nextShrinkAt.Sub(time.Now())
+	if remaining > 5*time.Minute {
+		return lang.BoardBorderWithoutRemaining.Build(b.CurrentSize())
+	}
+
+	return lang.BoardBorderWithRemaining.Build(b.CurrentSize(), lang.NiceBorderTime(remaining))
 }

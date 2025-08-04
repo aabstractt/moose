@@ -14,7 +14,13 @@ match:
 
   scattering_broadcast_countdown: "<!defaults.prefix>&f The UHC will start scattering players in &e<remaining>&f!"
   scattering_broadcast_countdown_end: "&a&lAll players started getting teleported."
-  successfully_scattered: "<!defaults.prefix> &aSuccessfully scattered &e<scattered_count>&f players around the world!"
+  successfully_scattered: "<!defaults.prefix> &aSuccessfully scattered &e<scattered_count>&a players around the world!"
+
+  successfully_started:
+    - "&aThe match has started, good luck!"
+    - "&8&l(&4UHC&8)&r&f The PvP will be enabled in &e<pvp_remaining>&f!"
+    - "&8&l(&4UHC&8)&r&f The final heal will be in &e<heal_remaining>&f!"
+    - "&8&l(&4UHC&8)&r&f The first border will be in &e<border_remaining>&f!"
 
   pvp_broadcast_countdown: "<!defaults.prefix> &fThe PvP will be enabled in &e<remaining>&f!"
   pvp_broadcast_countdown_end: "<!defaults.prefix> &aPvP has been enabled!"
@@ -33,7 +39,7 @@ scenario:
   no_clean:
     victim_under_protection: "<!defaults.no_clean_prefix> &cYou cannot attack &f<player>&c while they are under clean protection!"
     loss_protection: "<!defaults.no_clean_prefix> &cYou have lost your clean protection!"
-    given_protection: "<!defaults.no_clean_prefix> &aYou have been given clean protection for &e5 seconds&f!"
+    given_protection: "<!defaults.no_clean_prefix> &aYou have been given clean protection for &e20 seconds&f!"
 
     display_name: "&cNo Clean"
     description:
@@ -47,11 +53,21 @@ board:
   player_ping:
     - "&e│&r &fPing: &c<ping>ms"
     - "&o"
-  online_counter: "&e│&r &fOnline: &c<online_count>/<max_slots>"
-  game_type: "&e│&r &fMode: &c<value>"
+
+  practice_online_counter: "&e│&r &fPlayers: &c<practice_count> &7(<online_count>)"
+  practice_kills: "&e│&r &fKills: &c<amount> &7(<kdr>)"
+
+  online_counter: "&e│&r &fPlayers: &c<online_count>/<max_slots>"
+  game_type: "&e│&r &fGame Type: &c<value>"
   match_host:
     - "&e│&r &fHost:"
     - "    &g<name>"
+
+
+  game_time: "&e│&r &fGame Time: &c<duration>"
+  remaining_counter: "&e│&r &fRemaining: &c<count>/<max_count>"
+  border_without_remaining: "&e│&r &fBorder: &c<size>"
+  border_with_remaining: "&e│&r &fBorder: &c<size> &7(&e<remaining>&7)"
 
   scattering_countdown: "&e│&r &fScattering in: &c<remaining>"
   scattered_players: '&e│&f Players: &c<count>/<max_count> &7(&e<online_count>&7)'

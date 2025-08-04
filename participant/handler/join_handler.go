@@ -18,9 +18,12 @@ import (
 )
 
 type joinHandler struct {
-	boardTitle       string // Title of the board to be displayed on join
-	waitingLayout    board.WaitingLayout
+	boardTitle     string // Title of the board to be displayed on join
+	waitingLayout  board.WaitingLayout
+	practiceLayout board.PracticeLayout
+
 	scatteringLayout board.ScatteringLayout
+	startedLayout    board.StartedLayout
 }
 
 func (h joinHandler) HandleJoin(p *player.Player) {
@@ -59,8 +62,19 @@ func (h joinHandler) HandleJoin(p *player.Player) {
 			b := scoreboard.New(h.boardTitle)
 			b.RemovePadding()
 
+			var l board.Layout
+			if m.Started() {
+				l = h.startedLayout
+			} else if m.Scattering() {
+				l = h.scatteringLayout
+			} else if t.Practice() {
+				l = h.practiceLayout
+			} else {
+				l = h.waitingLayout
+			}
+
 			lineSlot := atomic.NewInt32(0)
-			for _, content := range h.waitingLayout.LinesFor(t, m, sess) {
+			for _, content := range l.LinesFor(t, m, sess) {
 				if strings.TrimSpace(content) == "" {
 					continue
 				}
@@ -77,9 +91,12 @@ func (h joinHandler) HandleJoin(p *player.Player) {
 func Inject(conf board.LayoutConfig) {
 	peexPlayer.JoinRegistry().Store(
 		joinHandler{
-			boardTitle:       lang.Colour(conf.Title),
-			waitingLayout:    board.NewWaitingLayout(conf.Waiting),
+			boardTitle:     lang.Colour(conf.Title),
+			waitingLayout:  board.NewWaitingLayout(conf.Waiting),
+			practiceLayout: board.NewPracticeLayout(conf.Practice),
+
 			scatteringLayout: board.NewScatteringLayout(conf.Scattering),
+			startedLayout:    board.NewStartedLayout(conf.Started),
 		},
 		peex.NormalPriority,
 	)

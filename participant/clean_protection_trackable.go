@@ -15,7 +15,7 @@ func (nct *CleanProtectionTrackable) Running() bool {
 }
 
 func (nct *CleanProtectionTrackable) Start() {
-	nct.expiresAt = time.Now().Add(30 * time.Second) // Set a default duration for no-clean effect.
+	nct.expiresAt = time.Now().Add(20 * time.Second) // Set a default duration for no-clean effect.
 }
 
 func (nct *CleanProtectionTrackable) Stop() {

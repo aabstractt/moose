@@ -6,13 +6,18 @@ waiting:
   - 'scattering-in'
   - 'scenarios'
   - '&u'
-  - 'do-not-disturb'
-  - 'clean-protection'
-  - 'empty-protection'
   - '  &7warfine.net   '
 
 practice:
-  - '&e&l│&r &fOnline: &c<online-counter>/<max-slots>'
+  - 'date'
+  - ''
+  - 'online-counter'
+  - 'kills'
+  - ''
+  - 'do-not-disturb'
+  - 'clean-protection'
+  - 'empty-protection'
+  - '  &7warfine.net  '
 
 scattering:
   - 'date'
@@ -22,3 +27,15 @@ scattering:
   - 'scattered-players'
   - ''
   - '&7   warfine.net  '
+
+started:
+  - 'date'
+  - ''
+  - 'game-time'
+  - 'remaining'
+  - 'border'
+  - ''
+  - 'do-not-disturb'
+  - 'clean-protection'
+  - 'empty-protection'
+  - '  &7warfine.net  '
