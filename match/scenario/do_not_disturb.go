@@ -13,6 +13,15 @@ type DoNotDisturb struct {
 	set *Setting // The setting associated with the Do Not Disturb scenario
 }
 
+// Setting returns the setting associated with the Do Not Disturb scenario.
+func (dnd *DoNotDisturb) Setting() *Setting {
+	if dnd.set == nil {
+		panic("scenario/do_not_disturb: Setting called on a DoNotDisturb without 'set' initialized")
+	}
+	
+	return dnd.set
+}
+
 func (dnd *DoNotDisturb) HandleAttackEntity(attacker *player.Player, ctx *context.AttackEntityContext) {
 	if ctx.Cancelled() || attacker.Tx().World() == moose.SpawnWorld {
 		return // We don't need to handle attacks in the spawn world.

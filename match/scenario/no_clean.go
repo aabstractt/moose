@@ -5,8 +5,6 @@ import (
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/participant"
-	"github.com/aabstractt/peex"
-	peexPlayer "github.com/aabstractt/peex/player"
 	"github.com/aabstractt/peex/player/context"
 	"github.com/df-mc/dragonfly/server/player"
 	"go.uber.org/atomic"
@@ -14,6 +12,14 @@ import (
 
 type NoClean struct {
 	set *Setting
+}
+
+func (nc *NoClean) Setting() *Setting {
+	if nc.set == nil {
+		panic("scenario/no_clean: Setting called on NoClean with nil set")
+	}
+
+	return nc.set
 }
 
 func (nc *NoClean) HandleHurt(victim *player.Player, ctx *context.HurtContext) {
@@ -103,12 +109,24 @@ func (nc *NoClean) HandleDeath(vic *player.Player, ctx *context.DeathContext) {
 }
 
 func Inject() {
-	nc := &NoClean{&Setting{
+	register(&NoClean{&Setting{
 		name:        "NoClean",
 		displayName: lang.ScenarioNoCleanDisplayName.Build(),
 		description: lang.ScenarioNoCleanDescription.BuildMany(),
 		enabled:     &atomic.Bool{},
-	}}
-	peexPlayer.DeathRegistry().Store(nc, peex.NormalPriority)
-	peexPlayer.HurtRegistry().Store(nc, peex.NormalPriority)
+	}})
+
+	register(&DoNotDisturb{&Setting{
+		name:        "DoNotDisturb",
+		displayName: lang.ScenarioDoNotDisturbDisplayName.Build(),
+		description: lang.ScenarioDoNotDisturbDescription.BuildMany(),
+		enabled:     &atomic.Bool{},
+	}})
+
+	register(&FireLess{set: &Setting{
+		name:        "FireLess",
+		displayName: lang.ScenarioFireLessDisplayName.Build(),
+		description: lang.ScenarioFireLessDescription.BuildMany(),
+		enabled:     &atomic.Bool{},
+	}})
 }

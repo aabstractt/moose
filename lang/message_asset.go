@@ -42,6 +42,9 @@ var (
 	)
 	MatchHealBroadcastCountdownEnd = newMessageAsset("match.heal_broadcast_countdown_end")
 
+	ScenarioFireLessDisplayName = newMessageAsset("scenario.fire_less.display_name")
+	ScenarioFireLessDescription = newMessageAsset("scenario.fire_less.description")
+
 	ScenarioNoCleanDisplayName           = newMessageAsset("scenario.no_clean.display_name")
 	ScenarioNoCleanDescription           = newMessageAsset("scenario.no_clean.description")
 	ScenarioNoCleanVictimUnderProtection = newMessageAsset(
@@ -51,6 +54,8 @@ var (
 	ScenarioNoCleanLossProtection  = newMessageAsset("scenario.no_clean.loss_protection")
 	ScenarioNoCleanGivenProtection = newMessageAsset("scenario.no_clean.given_protection")
 
+	ScenarioDoNotDisturbDisplayName   = newMessageAsset("scenario.do_not_disturb.display_name")
+	ScenarioDoNotDisturbDescription   = newMessageAsset("scenario.do_not_disturb.description")
 	ScenarioDoNotDisturbSuccessLinked = newMessageAsset(
 		"scenario.do_not_disturb.success_linked",
 		"player",
@@ -348,7 +353,7 @@ func NiceGameTime(dur time.Duration) string {
 	minutes := int(totalSeconds) / 60
 	seconds := totalSeconds - float64(minutes*60)
 	if minutes >= 60 {
-		return fmt.Sprintf("%02d:%02d:%02d", minutes / 60, minutes % 60, int(seconds))
+		return fmt.Sprintf("%02d:%02d:%02d", minutes/60, minutes%60, int(seconds))
 	} else {
 		return fmt.Sprintf("%02d:%02d", minutes, int(seconds))
 	}

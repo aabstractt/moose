@@ -1,6 +1,8 @@
 package scenario
 
 import (
+	"github.com/aabstractt/peex"
+	"github.com/aabstractt/peex/player"
 	"go.uber.org/atomic"
 	"iter"
 	"maps"
@@ -9,6 +11,18 @@ import (
 var (
 	values = make(map[string]*Setting) // A map of scenario settings, where the key is the scenario name and the value is the Setting instance
 )
+
+func register(sce Scenario) {
+	if h, ok := sce.(player.AttackEntityHandler); ok {
+		player.AttackEntityRegistry().Store(h, peex.NormalPriority)
+	}
+	if h, ok := sce.(player.HurtHandler); ok {
+		player.HurtRegistry().Store(h, peex.NormalPriority)
+	}
+	if h, ok := sce.(player.DeathHandler); ok {
+		player.DeathRegistry().Store(h, peex.NormalPriority)
+	}
+}
 
 func Values() iter.Seq[*Setting] {
 	if values == nil {
