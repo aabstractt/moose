@@ -8,12 +8,19 @@ import (
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/df-mc/dragonfly/server/world/mcdb"
+	"go.uber.org/atomic"
 	"log/slog"
 	"os"
 )
 
 var (
-	Srv *server.Server
+	SecondsNeededToBroadcast = []int{840, 780, 720, 660, 600, 540, 480, 420, 360, 300, 240, 180, 120, 60, 30, 10, 5, 4, 3, 2, 1}
+	LastScatterBroadcasted   = -1 // The last time a scatter broadcast was sent.
+	LastPvPBroadcasted       = -1
+	LastFinalHealBroadcasted = -1
+
+	ScatteredSize = atomic.NewInt32(0) // The number of players that have been scattered in the match.
+	Srv           *server.Server
 
 	SpawnWorld    *world.World
 	PracticeWorld *world.World

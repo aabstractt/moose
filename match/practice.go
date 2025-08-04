@@ -6,6 +6,7 @@ import (
 	"github.com/aabstractt/moose/participant"
 	"github.com/aabstractt/peex/player/context"
 	"github.com/df-mc/dragonfly/server/block"
+	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/item/enchantment"
@@ -152,9 +153,11 @@ func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
 			panic("match/practice: Submit failed to add player to new world transaction")
 		}
 
+		ResetAttributes(newPlayer)
+
 		if dest == moose.PracticeWorld {
 			GivePracticeAttributes(newPlayer)
-			newPlayer.Teleport(prac.RandomSpawn(newTx))
+			newPlayer.Teleport(RandomSpawn(newTx, prac.WorldSize()))
 
 			// Count the online players from the new transaction,
 			// this is because the new transaction is from the practice world,
@@ -178,7 +181,8 @@ func (prac *Practice) HandleRespawn(part *participant.Tracker, p *player.Player,
 		panic("match/practice: HandleRespawn called on a participant that is not in practice mode")
 	}
 
-	ctx.SetDestination(prac.RandomSpawn(p.Tx()))
+	ctx.SetDestination(RandomSpawn(p.Tx(), prac.WorldSize()))
+	ResetAttributes(p)
 	GivePracticeAttributes(p)
 }
 
@@ -186,9 +190,7 @@ func (prac *Practice) HandleRespawn(part *participant.Tracker, p *player.Player,
 // It generates random coordinates within the world size and ensures the spawn point is above the highest block at that position.
 // The coordinates are adjusted to be in the center of a block, and the y-coordinate is set to be just above the highest block at that position.
 // The function uses the provided transaction to access the world data and determine the highest block at the generated coordinates.
-func (prac *Practice) RandomSpawn(tx *world.Tx) mgl64.Vec3 {
-	worldSize := prac.WorldSize()
-
+func RandomSpawn(tx *world.Tx, worldSize uint32) mgl64.Vec3 {
 	x := rand.Intn(int(worldSize))
 	if rand.Intn(2) == 0 {
 		x = -x
@@ -199,10 +201,28 @@ func (prac *Practice) RandomSpawn(tx *world.Tx) mgl64.Vec3 {
 		z = -z
 	}
 
-	return mgl64.Vec3{float64(x) + 0.5, float64(tx.HighestBlock(x, z)) + 0.5, float64(z) + 0.5}
+	pos := cube.Pos{x, tx.HighestBlock(x, z) + 1, z}
+	b := tx.Block(pos)
+	if _, ok := b.(block.Air); ok {
+		return pos.Vec3Centre()
+	} else if _, ok := b.(block.Water); ok {
+		return pos.Vec3Centre()
+	} else if _, ok := b.(world.Liquid); ok {
+		return pos.Vec3Centre()
+	} else if _, ok := b.(block.Lava); ok {
+		return pos.Vec3Centre()
+	} else if _, ok := b.(block.Flower); ok {
+		return pos.Vec3Centre()
+	} else if _, ok := b.(block.DoubleFlower); ok {
+		return pos.Vec3Centre()
+	} else if _, ok := b.(block.DoubleTallGrass); ok {
+		return pos.Vec3Centre()
+	}
+
+	return RandomSpawn(tx, worldSize)
 }
 
-func GivePracticeAttributes(p *player.Player) {
+func ResetAttributes(p *player.Player) {
 	p.Heal(p.MaxHealth(), entity.FoodHealingSource{})
 	p.SetGameMode(world.GameModeSurvival)
 	p.EnableInstantRespawn()
@@ -210,7 +230,9 @@ func GivePracticeAttributes(p *player.Player) {
 
 	p.Inventory().Clear()
 	p.Armour().Clear()
+}
 
+func GivePracticeAttributes(p *player.Player) {
 	p.Armour().SetHelmet(item.NewStack(item.Helmet{Tier: randomArmourTier(item.ArmourTierDiamond{}, item.ArmourTierIron{})}, 1).
 		WithEnchantments(item.NewEnchantment(enchantment.Protection, rand.Intn(2)+1)))
 	p.Armour().SetChestplate(item.NewStack(item.Chestplate{Tier: randomArmourTier(item.ArmourTierDiamond{}, item.ArmourTierIron{})}, 1).

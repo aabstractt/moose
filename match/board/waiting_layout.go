@@ -22,6 +22,7 @@ func NewWaitingLayout(lines []string) WaitingLayout {
 }
 
 func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properties, sess *session.Session) []string {
+	now := time.Now()
 	var lines []string
 	for index, id := range l.lines {
 		if id == "scenarios" {
@@ -33,13 +34,15 @@ func (l WaitingLayout) LinesFor(track *participant.Tracker, prop *match.Properti
 		} else if id == "match-host" {
 			lines = append(lines, lang.BoardMatchHost.BuildMany("None")...)
 		} else if id == "scattering-in" {
-			if remaining := prop.ScatteringAt().Sub(time.Now()); remaining > 100*time.Millisecond { // 0.1 seconds
+			if remaining := prop.ScatteringAt().Sub(now); remaining >= 100*time.Millisecond {
 				lines = append(lines, lang.BoardScatteringCountdown.Build(lang.FormatCountdown(remaining)))
 			}
-		} else if id == "clean-protection" || id == "do-not-disturb" {
-			lines = append(lines, cleanProtectionLines(index, track)...)
+		} else if id == "do-not-disturb" || id == "empty-protection" || id == "clean-protection" {
+			lines = append(lines, cleanProtectionLines(index, id, now, track, prop)...)
 		} else if id == "ping" {
 			lines = append(lines, lang.BoardPlayerPing.BuildMany(sess.Latency().Milliseconds())...)
+		} else if id == "" {
+			lines = append(lines, lang.Colour(lang.EmptyBoardLine(index))) // If the line is empty, just append an empty string
 		} else {
 			lines = append(lines, lang.Colour(id)) // Default case, just append the line identifier
 		}

@@ -1,13 +1,26 @@
 defaults:
   no_clean_prefix: "&c[No Clean]"
   practice_prefix: "&4&lPractice &8»&r"
-  prefix: "&1&lWarfine&r&fUHC &8&l»&r"
+  prefix: "&4&lWarfineUHC &8&l»&r"
+
+match:
+  timer_set: "<!defaults.prefix> &fThe match timer has been set to &e<countdown>&f!"
+  timer_set_broadcast: "<!defaults.prefix> &fThe match start timer has been set to &e<countdown>&f!"
+  scattering_broadcast_countdown: "<!defaults.prefix>&f The UHC will start scattering players in &e<remaining>&f!"
+  scattering_broadcast_countdown_end: "&a&lAll players started getting teleported."
+  successfully_scattered: "<!defaults.prefix> &aSuccessfully scattered &e<scattered_count>&f players around the world!"
+
+  pvp_broadcast_countdown: "<!defaults.prefix> &fThe PvP will be enabled in &e<remaining>&f!"
+  pvp_broadcast_countdown_end: "<!defaults.prefix> &aPvP has been enabled!"
+
+  heal_broadcast_countdown: "<!defaults.prefix> &fThe final heal will be in &e<remaining>&f!"
+  heal_broadcast_countdown_end: "<!defaults.prefix> &aThe final heal has been applied to all players!"
 
 practice:
   joined_success: "<!defaults.practice_prefix> &aYou have been teleported to the practice arena!"
   player_joined: "<!defaults.practice_prefix> &c<player>&f has joined the practice arena! &8(&e<online_count>&f players&8)"
 
-  leave_success: "<!defaults.practice_prefix> &cYou have been teleported out of the practice arena!"
+  left_success: "<!defaults.practice_prefix> &cYou have been teleported out of the practice arena!"
   player_left: "<!defaults.practice_prefix> &c<player>&f has left the practice arena! &8(&e<online_count>&f players&8)"
 
 scenario:
@@ -26,22 +39,24 @@ scenario:
 
 board:
   player_ping:
-    - "&e&l│&r &fPing: &c<ping>ms"
+    - "&e│&r &fPing: &c<ping>ms"
     - "&o"
-  online_counter: "&e&l│&r &fOnline: &c<online_count>/<max_slots>"
-  game_type: "&e&l│&r &fMode: &c<value>"
-  scattering_countdown: "&e&l│&r &fScattering in: &c<remaining>"
+  online_counter: "&e│&r &fOnline: &c<online_count>/<max_slots>"
+  game_type: "&e│&r &fMode: &c<value>"
   match_host:
-    - "&e&l│&r &fHost:"
+    - "&e│&r &fHost:"
     - "    &g<name>"
+
+  scattering_countdown: "&e│&r &fScattering in: &c<remaining>"
+  scattered_players: '&e│&f Players: &c<count>/<max_count> &7(&e<online_count>&7)'
+
+  clean_protection: "&e│&r &cNoClean: &f<remaining>s"
 
   scenarios:
     content:
       - "&g"
-      - "&e&l│&r &fScenarios:"
+      - "&e│&r &fScenarios:"
       - "    &g<first_scenario>"
       - "    &g<second_scenario>"
       - "    &g<third_scenario>"
-    more_than_expected: "&e&l│&r &7and &f<exceeded_count>&7 more..."
-
-  clean_protection: "&e&l│&r &cNoClean: &f<remaining>s"
+    more_than_expected: "&e│&r &7and &f<exceeded_count>&7 more..."

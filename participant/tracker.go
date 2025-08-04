@@ -3,7 +3,10 @@ package participant
 import (
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/session"
+	"github.com/df-mc/dragonfly/server/world"
 	"go.uber.org/atomic"
+	"iter"
+	"maps"
 	"sync"
 )
 
@@ -11,8 +14,13 @@ type Tracker struct {
 	xuid string
 	name string
 
-	sess *session.Session // The gophertunnel connection session of the participant, if it exists. It helps to manage packet sending and receiving.
+	sess *session.Session    // The gophertunnel connection session of the participant, if it exists. It helps to manage packet sending and receiving.
+	h    *world.EntityHandle // The handle of the participant in the world. It is used to track the participant's entity in the world.
 
+	died *atomic.Bool // If the participant has died in the match, this will be true. It is used to track whether the participant is still active in the match.
+	// If the participant is already scattered, this will be true.
+	// It is used to track whether the participant has been scattered in the match.
+	playing *atomic.Bool
 	// If the participant is currently offline, this will be true.
 	offline *atomic.Bool
 	// If the participant is playing in practice mode, this will be true.
@@ -42,6 +50,41 @@ func (t *Tracker) Session() *session.Session {
 	}
 
 	return t.sess
+}
+
+// EntityHandle returns the handle of the participant in the world, if it exists.
+func (t *Tracker) EntityHandle() *world.EntityHandle {
+	if t.h == nil {
+		panic("participant/tracker: EntityHandle called on a tracker without 'h' initialized")
+	}
+
+	return t.h
+}
+
+// Died returns whether the participant has died in the match.
+func (t *Tracker) Died() bool {
+	if t.died == nil {
+		panic("participant/tracker: Died called on a tracker without 'died' initialized")
+	}
+
+	return t.died.Load()
+}
+
+func (t *Tracker) Playing() bool {
+	if t.playing == nil {
+		panic("participant/tracker: Playing called on a tracker without 'playing' initialized")
+	}
+
+	return t.playing.Load()
+}
+
+// SetPlaying sets the playing state of the participant.
+func (t *Tracker) SetPlaying(playing bool) {
+	if t.playing == nil {
+		panic("participant/tracker: SetPlaying called on a tracker without 'playing' initialized")
+	}
+
+	t.playing.Store(playing)
 }
 
 // Offline returns whether the participant is currently offline.
@@ -137,6 +180,17 @@ var (
 	values   = make(map[string]*Tracker) // Map to store trackers by XUID
 )
 
+func All() iter.Seq[*Tracker] {
+	valuesMu.RLock()
+	defer valuesMu.RUnlock()
+
+	if values == nil {
+		panic("participant/tracker: All() called before initialization")
+	}
+
+	return maps.Values(values)
+}
+
 func ByXUID(xuid string) *Tracker {
 	valuesMu.RLock()
 	defer valuesMu.RUnlock()
@@ -159,8 +213,12 @@ func Store(p *player.Player, s *session.Session) *Tracker {
 	t := &Tracker{
 		xuid: p.XUID(),
 		name: p.Name(),
+
 		sess: s,
-		
+		h: p.H(),
+
+		died:     atomic.NewBool(false),
+		playing:  atomic.NewBool(false),
 		offline:  atomic.NewBool(false),
 		practice: atomic.NewBool(false),
 

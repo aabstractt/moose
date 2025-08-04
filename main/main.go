@@ -3,9 +3,11 @@ package main
 import (
 	"fmt"
 	"github.com/aabstractt/moose"
+	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/match/board"
 	mcmd "github.com/aabstractt/moose/match/cmd"
 	"github.com/aabstractt/moose/match/scenario"
+	"github.com/aabstractt/moose/participant"
 	phandler "github.com/aabstractt/moose/participant/handler"
 	tcmd "github.com/aabstractt/moose/team/cmd"
 	"github.com/df-mc/dragonfly/server"
@@ -13,6 +15,7 @@ import (
 	"github.com/pelletier/go-toml"
 	"log/slog"
 	"os"
+	"time"
 )
 
 func main() {
@@ -35,6 +38,45 @@ func main() {
 	} else {
 		moose.PracticeWorld = w
 	}
+
+	m := match.Current()
+
+	t := time.NewTicker(50 * time.Millisecond)
+	go func() {
+		defer t.Stop()
+		for range t.C {
+			if moose.Srv == nil {
+				slog.Error("server is nil, exiting ticker")
+				return
+			}
+
+			aliveSize := 0
+			for part := range participant.All() {
+				if part.Died() {
+					continue
+				}
+
+				aliveSize++
+			}
+
+			m.SetPlayersAlive(int32(aliveSize))
+
+			if _, err := m.TickScattering(); err != nil {
+				panic("match tick scattering: " + err.Error())
+			}
+
+			if !m.Started() {
+				continue
+			}
+
+			dur := m.TickDuration()
+			if _, err := m.TickPvP(dur); err != nil {
+				panic("match tick PvP: " + err.Error())
+			} else if _, err := m.TickHeal(dur); err != nil {
+				panic("match tick heal: " + err.Error())
+			}
+		}
+	}()
 
 	// Inject the match commands into the command system.
 	mcmd.Inject()

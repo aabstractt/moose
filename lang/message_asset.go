@@ -7,12 +7,36 @@ import (
 	"math"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
 
 var (
 	Prefix = newMessageAsset("defaults.prefix")
+
+	MatchTimerSet          = newMessageAsset("match.timer_set", "countdown")
+	MatchTimerSetBroadcast = newMessageAsset("match.timer_set_broadcast", "countdown")
+
+	MatchScatteringBroadcastCountdownEnd = newMessageAsset("match.scattering_broadcast_countdown_end")
+	MatchScatteringBroadcastCountdown    = newMessageAsset(
+		"match.scattering_broadcast_countdown",
+		"remaining",
+	)
+	MatchSuccessfullyScattered = newMessageAsset(
+		"match.successfully_scattered",
+		"scattered_count", "pvp_at", "heal_at",
+	)
+	MatchPvPBroadcastCountdown = newMessageAsset(
+		"match.pvp_broadcast_countdown",
+		"remaining",
+	)
+	MatchPvPBroadcastCountdownEnd = newMessageAsset("match.pvp_broadcast_countdown_end")
+	MatchHealBroadcastCountdown   = newMessageAsset(
+		"match.heal_broadcast_countdown",
+		"remaining",
+	)
+	MatchHealBroadcastCountdownEnd = newMessageAsset("match.heal_broadcast_countdown_end")
 
 	ScenarioNoCleanDisplayName           = newMessageAsset("scenario.no_clean.display_name")
 	ScenarioNoCleanDescription           = newMessageAsset("scenario.no_clean.description")
@@ -58,6 +82,7 @@ var (
 	BoardScatteringCountdown       = newMessageAsset("board.scattering_countdown", "remaining")
 	BoardScenarios                 = newMessageAsset("board.scenarios.content", "first_scenario", "second_scenario", "third_scenario")
 	BoardScenariosMoreThanExpected = newMessageAsset("board.scenarios.more_than_expected", "exceeded_count")
+	BoardScatteredPlayers          = newMessageAsset("board.scattered_players", "count", "max_count", "online_count")
 	BoardCleanProtection           = newMessageAsset("board.clean_protection", "remaining")
 	BoardDoNotDisturb              = newMessageAsset("board.do_not_disturb", "remaining")
 
@@ -251,9 +276,37 @@ func FormatCountdown(dur time.Duration) string {
 	}
 
 	// Format with just seconds: "ss.d"
-	return fmt.Sprintf("%d.%d", secondsInt, int((seconds-float64(secondsInt))*10))
+	return fmt.Sprintf("%d.%d", secondsInt, int((seconds-float64(secondsInt))*10)) + "s"
+}
+
+func DurationToRoundedTime(dur time.Duration) string {
+	return SecondsToRoundedTime(DurationToSeconds(dur))
+}
+
+func SecondsToRoundedTime(sec int) string {
+	var format string
+
+	if sec < 60 {
+		format = strconv.Itoa(sec) + " second"
+	} else {
+		format = strconv.Itoa(int(sec)/60) + " minute"
+	}
+
+	if sec != 1 && sec != 60 {
+		format += "s"
+	}
+
+	return format
+}
+
+func DurationToSeconds(dur time.Duration) int {
+	if dur < 100*time.Millisecond { // If the duration is less than 100 milliseconds, return 0
+		return 0
+	}
+
+	return int(dur.Milliseconds() / 1000)
 }
 
 func EmptyBoardLine(id int) string {
-	return colors[id]
+	return Colour(colors[id])
 }

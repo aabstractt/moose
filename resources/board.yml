@@ -1,16 +1,24 @@
 title: '&c&lWarfine&r&6 - &fUHC'
 waiting:
   - 'ping'
-  - 'online-counter'
   - 'game-type'
-  - 'match-host'
+  - 'online-counter'
   - 'scattering-in'
-  - ''
   - 'scenarios'
-  - ''
+  - '&u'
   - 'do-not-disturb'
   - 'clean-protection'
-  - '  &7warfine.net'
+  - 'empty-protection'
+  - '  &7warfine.net   '
 
 practice:
   - '&e&l│&r &fOnline: &c<online-counter>/<max-slots>'
+
+scattering:
+  - 'date'
+  - ''
+  - '&4│&o&c Scaterring players...'
+  - ''
+  - 'scattered-players'
+  - ''
+  - '&7   warfine.net  '

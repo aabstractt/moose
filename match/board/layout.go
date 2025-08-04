@@ -5,8 +5,6 @@ import (
 	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/participant"
 	"github.com/df-mc/dragonfly/server/session"
-	"github.com/sandertv/gophertunnel/minecraft/text"
-	"log/slog"
 	"time"
 )
 
@@ -15,20 +13,18 @@ type Layout interface {
 	LinesFor(track *participant.Tracker, prop *match.Properties, s *session.Session) []string
 }
 
-func cleanProtectionLines(id int, track *participant.Tracker) []string {
+func cleanProtectionLines(index int, str string, now time.Time, track *participant.Tracker, prop *match.Properties) []string {
 	var lines []string
-	if remaining := track.CleanProtectionTrackable().Remaining(); remaining > 100*time.Millisecond {
-		lines = append(lines, lang.BoardCleanProtection.BuildMany(lang.FormatCountdown(remaining))...)
-	}
 
-	if remaining := track.DoNotDisturbTrackable().Remaining(); remaining > 100*time.Millisecond {
-		lines = append(lines, lang.BoardDoNotDisturb.BuildMany(lang.FormatCountdown(remaining))...)
-	}
+	dndRemaining := track.DoNotDisturbTrackable().Remaining()
+	scatteringRemaining := prop.ScatteringAt().Sub(now)
 
-	if len(lines) > 0 {
-		lines = append(lines, text.Amethyst)
-
-		slog.Info("Board: Clean Protection and Do Not Disturb lines", "size", len(lines), "id", id)
+	if scatteringRemaining >= 100*time.Millisecond && str == "scattering-in" {
+		lines = append(lines, lang.BoardScatteringCountdown.Build(lang.FormatCountdown(scatteringRemaining)))
+	} else if dndRemaining >= 100*time.Millisecond && str == "do-not-disturb" {
+		lines = append(lines, lang.BoardDoNotDisturb.Build(lang.FormatCountdown(dndRemaining)))
+	} else if dndRemaining >= 100*time.Millisecond && scatteringRemaining >= 100*time.Millisecond && str == "empty-protection" {
+		lines = append(lines, lang.EmptyBoardLine(index))
 	}
 
 	return lines

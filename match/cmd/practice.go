@@ -33,4 +33,5 @@ func (Practice) Run(src cmd.Source, output *cmd.Output, tx *world.Tx) {
 
 func Inject() {
 	cmd.Register(cmd.New("practice", "Join or leave from the practice world.", []string{}, Practice{}))
+	cmd.Register(cmd.New("match", "Manage match settings.", []string{}, MatchTimer{}))
 }
