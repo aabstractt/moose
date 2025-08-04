@@ -3,28 +3,39 @@ package scenario
 import (
 	"github.com/aabstractt/peex"
 	"github.com/aabstractt/peex/player"
-	"go.uber.org/atomic"
 	"iter"
 	"maps"
 )
 
-var (
-	values = make(map[string]*Setting) // A map of scenario settings, where the key is the scenario name and the value is the Setting instance
-)
+var values = make(map[string]Setting) // A map of scenario settings, where the key is the scenario name and the value is the Setting instance
 
-func register(sce Scenario) {
-	if h, ok := sce.(player.AttackEntityHandler); ok {
+func register(set Setting) {
+	if h, ok := set.h.(player.AttackEntityHandler); ok {
 		player.AttackEntityRegistry().Store(h, peex.NormalPriority)
 	}
-	if h, ok := sce.(player.HurtHandler); ok {
+	if h, ok := set.h.(player.HurtHandler); ok {
 		player.HurtRegistry().Store(h, peex.NormalPriority)
 	}
-	if h, ok := sce.(player.DeathHandler); ok {
+	if h, ok := set.h.(player.DeathHandler); ok {
 		player.DeathRegistry().Store(h, peex.NormalPriority)
 	}
+	if h, ok := set.h.(player.BlockBreakHandler); ok {
+		player.BlockBreakRegistry().Store(h, peex.NormalPriority)
+	}
+	if h, ok := set.h.(player.BlockPlaceHandler); ok {
+		player.BlockPlaceRegistry().Store(h, peex.NormalPriority)
+	}
+	if h, ok := set.h.(player.ChatHandler); ok {
+		player.ChatRegistry().Store(h, peex.NormalPriority)
+	}
+	if h, ok := set.h.(player.RespawnHandler); ok {
+		player.RespawnRegistry().Store(h, peex.NormalPriority)
+	}
+
+	values[set.name] = set // Store the setting in the values map
 }
 
-func Values() iter.Seq[*Setting] {
+func Values() iter.Seq[Setting] {
 	if values == nil {
 		panic("match/scenario: Values called before scenario settings are initialized")
 	}
@@ -38,7 +49,7 @@ type Setting struct {
 	displayName string   // The display name of the scenario, this is used for user interfaces and messages
 	description []string // A list of strings that describe the scenario, used for documentation or help messages
 
-	enabled *atomic.Bool // Indicates whether the scenario is enabled or not
+	h Handler // The Handler that implements the scenario logic. This is the interface that the scenario must implement to be
 }
 
 // Name returns the name of the scenario setting.
@@ -69,20 +80,10 @@ func (set *Setting) Description() []string {
 	return set.description
 }
 
-// Enabled returns whether the scenario setting is enabled.
-func (set *Setting) Enabled() bool {
-	if set.enabled == nil {
-		panic("match/scenario: Enabled called on a Setting without 'enabled' initialized")
+func (set *Setting) Handler() Handler {
+	if set.h == nil {
+		panic("match/scenario: Handler called on a Setting without 'h' initialized")
 	}
 
-	return set.enabled.Load()
-}
-
-// Toggle toggles the enabled state of the scenario setting.
-func (set *Setting) Toggle() {
-	if set.enabled == nil {
-		panic("match/scenario: Toggle called on a Setting without 'enabled' initialized")
-	}
-
-	set.enabled.Store(!set.enabled.Load())
+	return set.h
 }

@@ -6,15 +6,7 @@ import (
 )
 
 type FireLess struct {
-	set *Setting
-}
-
-func (fl *FireLess) Setting() *Setting {
-	if fl.set == nil {
-		panic("scenario/fire_less: Setting called on a FireLess without 'set' initialized")
-	}
-	
-	return fl.set
+	*State
 }
 
 func (fl *FireLess) HandleHurt(_ *player.Player, ctx *context.HurtContext) {
@@ -27,8 +19,8 @@ func (fl *FireLess) HandleHurt(_ *player.Player, ctx *context.HurtContext) {
 		return
 	}
 
-	if fl.set == nil || !fl.set.Enabled() {
-		return
+	if !fl.Enabled() {
+		return // If the FireLess scenario is not enabled, do nothing.
 	}
 
 	ctx.Cancel()

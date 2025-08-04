@@ -42,6 +42,8 @@ var (
 	)
 	MatchHealBroadcastCountdownEnd = newMessageAsset("match.heal_broadcast_countdown_end")
 
+	ScenarioCutCleanDisplayName = newMessageAsset("scenario.cut_clean.display_name")
+	ScenarioCutCleanDescription = newMessageAsset("scenario.cut_clean.description")
 	ScenarioFireLessDisplayName = newMessageAsset("scenario.fire_less.display_name")
 	ScenarioFireLessDescription = newMessageAsset("scenario.fire_less.description")
 

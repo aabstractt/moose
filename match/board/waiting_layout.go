@@ -55,7 +55,7 @@ func (l WaitingLayout) applyScenarios() []string {
 		counter      = 0
 	)
 	for set := range scenario.Values() {
-		if !set.Enabled() {
+		if !set.Handler().Enabled() {
 			continue
 		}
 

@@ -7,19 +7,10 @@ import (
 	"github.com/aabstractt/moose/participant"
 	"github.com/aabstractt/peex/player/context"
 	"github.com/df-mc/dragonfly/server/player"
-	"go.uber.org/atomic"
 )
 
 type NoClean struct {
-	set *Setting
-}
-
-func (nc *NoClean) Setting() *Setting {
-	if nc.set == nil {
-		panic("scenario/no_clean: Setting called on NoClean with nil set")
-	}
-
-	return nc.set
+	*State
 }
 
 func (nc *NoClean) HandleHurt(victim *player.Player, ctx *context.HurtContext) {
@@ -32,16 +23,16 @@ func (nc *NoClean) HandleHurt(victim *player.Player, ctx *context.HurtContext) {
 		panic("scenario/no_clean: HandleHurt called with nil practice in HurtContext")
 	}
 
-	// Check if the no-clean setting is enabled in the practice mode.
+	// Check if the no-clean setting is val in the practice mode.
 	var enabled bool
 	if victim.Tx().World() == moose.PracticeWorld {
 		enabled = prac.NoCleanEnabled()
 	} else {
-		enabled = nc.set.Enabled()
+		enabled = nc.val.Load()
 	}
 
 	if !enabled {
-		return // If no-clean is not enabled, do nothing.
+		return // If no-clean is not val, do nothing.
 	}
 
 	src := ctx.Source()
@@ -82,16 +73,16 @@ func (nc *NoClean) HandleDeath(vic *player.Player, ctx *context.DeathContext) {
 		panic("scenario/no_clean: HandleRespawn called with nil practice in DeathContext")
 	}
 
-	// Check if the no-clean setting is enabled in the practice mode.
+	// Check if the no-clean setting is val in the practice mode.
 	var enabled bool
 	if vic.Tx().World() == moose.PracticeWorld {
 		enabled = prac.NoCleanEnabled()
 	} else {
-		enabled = nc.set.Enabled()
+		enabled = nc.Enabled()
 	}
 
 	if !enabled {
-		return // If no-clean is not enabled, do nothing.
+		return // If no-clean is not val, do nothing.
 	}
 
 	killer := ctx.Killer()
@@ -109,24 +100,35 @@ func (nc *NoClean) HandleDeath(vic *player.Player, ctx *context.DeathContext) {
 }
 
 func Inject() {
-	register(&NoClean{&Setting{
+	register(Setting{
 		name:        "NoClean",
 		displayName: lang.ScenarioNoCleanDisplayName.Build(),
 		description: lang.ScenarioNoCleanDescription.BuildMany(),
-		enabled:     &atomic.Bool{},
-	}})
 
-	register(&DoNotDisturb{&Setting{
+		h: &NoClean{newState()},
+	})
+
+	register(Setting{
 		name:        "DoNotDisturb",
 		displayName: lang.ScenarioDoNotDisturbDisplayName.Build(),
 		description: lang.ScenarioDoNotDisturbDescription.BuildMany(),
-		enabled:     &atomic.Bool{},
-	}})
 
-	register(&FireLess{set: &Setting{
+		h: &DoNotDisturb{newState()},
+	})
+
+	register(Setting{
 		name:        "FireLess",
 		displayName: lang.ScenarioFireLessDisplayName.Build(),
 		description: lang.ScenarioFireLessDescription.BuildMany(),
-		enabled:     &atomic.Bool{},
-	}})
+
+		h: &FireLess{newState()},
+	})
+
+	register(Setting{
+		name:        "CutClean",
+		displayName: lang.ScenarioCutCleanDisplayName.Build(),
+		description: lang.ScenarioCutCleanDescription.BuildMany(),
+
+		h: &CutClean{newState(), 1, 1},
+	})
 }

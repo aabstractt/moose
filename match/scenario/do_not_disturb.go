@@ -10,16 +10,7 @@ import (
 )
 
 type DoNotDisturb struct {
-	set *Setting // The setting associated with the Do Not Disturb scenario
-}
-
-// Setting returns the setting associated with the Do Not Disturb scenario.
-func (dnd *DoNotDisturb) Setting() *Setting {
-	if dnd.set == nil {
-		panic("scenario/do_not_disturb: Setting called on a DoNotDisturb without 'set' initialized")
-	}
-	
-	return dnd.set
+	*State
 }
 
 func (dnd *DoNotDisturb) HandleAttackEntity(attacker *player.Player, ctx *context.AttackEntityContext) {
@@ -32,16 +23,16 @@ func (dnd *DoNotDisturb) HandleAttackEntity(attacker *player.Player, ctx *contex
 		panic("scenario/do_not_disturb: HandleHurt called with nil practice in HurtContext")
 	}
 
-	// Check if the Do Not Disturb setting is enabled in the practice mode.
+	// Check if the Do Not Disturb setting is val in the practice mode.
 	var enabled bool
 	if attacker.Tx().World() == moose.PracticeWorld {
 		enabled = prac.DoNotDisturb()
 	} else {
-		enabled = dnd.set.Enabled()
+		enabled = dnd.Enabled()
 	}
 
 	if !enabled {
-		return // If the Do Not Disturb setting is not enabled, do nothing.
+		return // If the Do Not Disturb setting is not val, do nothing.
 	}
 
 	victim, ok := ctx.Entity().(*player.Player)
