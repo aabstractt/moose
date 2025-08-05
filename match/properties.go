@@ -24,24 +24,40 @@ import (
 // maybe this can be fixed creating a "tracker" for the participant, which will be used to track their kills and deaths during the arena-ffa
 // and a countdown package with the countdown's available at the match.
 
+var ErrAlreadyAnnounced = errors.New("match/properties: match already announced")
+
 type Properties struct {
 	playersAlive *atomic.Int32 // The number of players alive in the match, using atomic for thread-safe access
 	teamsAlive   *atomic.Int32
 
-	scatteringAt time.Time    // The time when the match scattering will occur, used to determine when players are scattered in the match area
-	scattering   *atomic.Bool // Whether the match scattering is in progress, used to determine if players are being scattered
+	appleRate  *atomic.Float64 // The apple rate for the match, using atomic for thread-safe access
+	shearsRate *atomic.Float64 // The shears rate for the match, using atomic for thread-safe access
 
 	// This is used to know if the fireless is enabled just before the PvP is enabled.
-	firelessUntilPvPDisabled *atomic.Bool
+	firelessBeforePvP *atomic.Bool
+	// This is used to know if the safe loot mode is enabled after
+	// the 100x100 border shrinks, used to prevent players from losing their items
+	safeLootAtThreshold *atomic.Bool
+	// This is used to know if the 'Do Not Disturb' mode needs to be enabled after
+	// the 100x100 border shrinks
+	dndAtThreshold *atomic.Bool
+
+	announced *atomic.Bool // Whether the match has been announces on discord, used to prevent multiple announcements
+
+	openingAt time.Time
+
+	scatteringAt time.Time    // The time when the match scattering will occur, used to determine when players are scattered in the match area
+	scattering   *atomic.Bool // Whether the match scattering is in progress, used to determine if players are being scattered
 
 	pvpAt  time.Duration // The time when PvP will be enabled in the match, used to determine when players can inject attacking each other
 	pvp    *atomic.Bool  // Whether PvP is enabled in the match, used to determine if players can attack each other
 	healAt time.Duration // The time when players will be healed in the match, used to determine when players will be healed
 	healed *atomic.Bool  // Whether players have been healed in the match, used to determine if players have been healed
 
-	prac *Practice      // Practice properties for the match, used in practice mode
-	b    *Border        // Border properties for the match, used to define the match area
-	tz   *atomic.Uint32 // Team size for the pre-setup phase, using atomic for thread-safe access
+	prac        *Practice      // Practice properties for the match, used in practice mode
+	b           *Border        // Border properties for the match, used to define the match area
+	tz          *atomic.Uint32 // Team size for the pre-setup phase, using atomic for thread-safe access
+	initialFood *atomic.Uint32 // Initial food for the match, using atomic for thread-safe access
 
 	startedAt time.Time // The time when the match started, used to determine the match duration and other time-related properties
 	duration  time.Duration
@@ -65,6 +81,171 @@ func (prop *Properties) SetPlayersAlive(count int32) {
 	}
 
 	prop.playersAlive.Store(count)
+}
+
+func (prop *Properties) TeamsAlive() int32 {
+	if prop.teamsAlive == nil {
+		panic("match/properties: TeamsAlive called on a Properties without 'teamsAlive' initialized")
+	}
+
+	return prop.teamsAlive.Load()
+}
+
+func (prop *Properties) SetTeamsAlive(count int32) {
+	if prop.teamsAlive == nil {
+		panic("match/properties: SetTeamsAlive called on a Properties without 'teamsAlive' initialized")
+	}
+
+	if count < 0 {
+		panic("match/properties: SetTeamsAlive called with negative count: " + strconv.Itoa(int(count)))
+	}
+
+	prop.teamsAlive.Store(count)
+}
+
+// AppleRate returns the apple rate for the match.
+func (prop *Properties) AppleRate() float64 {
+	if prop.appleRate == nil {
+		panic("match/properties: AppleRate called on a Properties without 'appleRate' initialized")
+	}
+
+	return prop.appleRate.Load()
+}
+
+// SetAppleRate sets the apple rate for the match.
+// this rate is used to determine the chance of an apple dropping from leaves.
+// The rate must be between 0.0 and 100.0, representing a percentage
+// (e.g., 50.0 means a 50% chance of an apple dropping).
+// If the rate is outside this range, it will panic.
+func (prop *Properties) SetAppleRate(rate float64) {
+	if prop.appleRate == nil {
+		panic("match/properties: SetAppleRate called on a Properties without 'appleRate' initialized")
+	}
+
+	if rate < 0.0 || rate > 100.0 {
+		panic("match/properties: SetAppleRate called with invalid rate: " + strconv.FormatFloat(rate, 'f', -1, 64))
+	}
+
+	prop.appleRate.Store(rate)
+}
+
+// ShearsRate returns the shears rate for the match.
+func (prop *Properties) ShearsRate() float64 {
+	if prop.shearsRate == nil {
+		panic("match/properties: ShearsRate called on a Properties without 'shearsRate' initialized")
+	}
+
+	return prop.shearsRate.Load()
+}
+
+// SetShearsRate sets the shears rate for the match.
+// this rate is used to determine the chance of an apple dropping when using shears on leaves.
+// The rate must be between 0.0 and 100.0, representing a percentage
+// (e.g., 50.0 means a 50% chance of an apple dropping
+// when using shears).
+func (prop *Properties) SetShearsRate(rate float64) {
+	if prop.shearsRate == nil {
+		panic("match/properties: SetShearsRate called on a Properties without 'shearsRate' initialized")
+	}
+
+	if rate < 0.0 || rate > 100.0 {
+		panic("match/properties: SetShearsRate called with invalid rate: " + strconv.FormatFloat(rate, 'f', -1, 64))
+	}
+
+	prop.shearsRate.Store(rate)
+}
+
+// FirelessBeforePvP returns whether the fireless is enabled until PvP is disabled.
+func (prop *Properties) FirelessBeforePvP() bool {
+	if prop.firelessBeforePvP == nil {
+		panic("match/properties: FirelessBeforePvP called on a Properties without 'firelessBeforePvP' initialized")
+	}
+
+	return prop.firelessBeforePvP.Load()
+}
+
+func (prop *Properties) ToggleFirelessBeforePvP() bool {
+	if prop.firelessBeforePvP == nil {
+		panic("match/properties: ToggleFirelessBeforePvP called on a Properties without 'firelessBeforePvP' initialized")
+	}
+
+	newState := !prop.firelessBeforePvP.Load()
+	prop.firelessBeforePvP.Store(newState)
+
+	return newState
+}
+
+// SafeLootAtThreshold returns whether the safe loot mode is enabled at the threshold.
+func (prop *Properties) SafeLootAtThreshold() bool {
+	if prop.safeLootAtThreshold == nil {
+		panic("match/properties: SafeLootAtThreshold called on a Properties without 'safeLootAtThreshold' initialized")
+	}
+
+	return prop.safeLootAtThreshold.Load()
+}
+
+func (prop *Properties) ToggleSafeLootAtThreshold() bool {
+	if prop.safeLootAtThreshold == nil {
+		panic("match/properties: ToggleSafeLootAtThreshold called on a Properties without 'safeLootAtThreshold' initialized")
+	}
+
+	newState := !prop.safeLootAtThreshold.Load()
+	prop.safeLootAtThreshold.Store(newState)
+
+	return newState
+}
+
+// DNDAtThreshold returns whether the 'Do Not Disturb' mode is enabled at the threshold.
+func (prop *Properties) DNDAtThreshold() bool {
+	if prop.dndAtThreshold == nil {
+		panic("match/properties: DNDAtThreshold called on a Properties without 'dndAtThreshold' initialized")
+	}
+
+	return prop.dndAtThreshold.Load()
+}
+
+func (prop *Properties) SetDNDAtThreshold(enabled bool) {
+	if prop.dndAtThreshold == nil {
+		panic("match/properties: SetDNDAtThreshold called on a Properties without 'dndAtThreshold' initialized")
+	}
+
+	prop.dndAtThreshold.Store(enabled)
+}
+
+func (prop *Properties) Announced() bool {
+	if prop.announced == nil {
+		panic("match/properties: Announced called on a Properties without 'announced' initialized")
+	}
+
+	return prop.announced.Load()
+}
+
+func (prop *Properties) Announce() error {
+	if prop.announced == nil {
+		return errors.New("match/properties: Announce called on a Properties without 'announced' initialized")
+	} else if prop.announced.Load() {
+		return ErrAlreadyAnnounced
+	} else if _, err := chat.Global.WriteString(lang.SetupAdditionalOption500x500BroadcastToggle.Build(lang.NiceState(true))); err != nil {
+		return errors.New("match/properties: Announce broadcast failed: " + err.Error())
+	} else {
+		prop.announced.Store(true) // Set announced to true, indicating the match has been announced
+	}
+
+	return nil
+}
+
+// OpeningAt returns the time when the match will open.
+func (prop *Properties) OpeningAt() time.Time {
+	return prop.openingAt
+}
+
+// SetOpeningAt sets the time when the match will open.
+func (prop *Properties) SetOpeningAt(t time.Time) {
+	if t.IsZero() {
+		panic("match/properties: SetOpeningAt called with zero time")
+	}
+
+	prop.openingAt = t
 }
 
 // ScatteringAt returns the time when the match scattering will occur.
@@ -96,23 +277,6 @@ func (prop *Properties) MarkScattering() {
 	}
 
 	prop.scattering.Store(true) // Set scattering to true, indicating scattering is in progress
-}
-
-// FirelessUntilPvPDisabled returns whether the fireless is enabled until PvP is disabled.
-func (prop *Properties) FirelessUntilPvPDisabled() bool {
-	if prop.firelessUntilPvPDisabled == nil {
-		panic("match/properties: FirelessUntilPvPDisabled called on a Properties without 'firelessUntilPvPDisabled' initialized")
-	}
-
-	return prop.firelessUntilPvPDisabled.Load()
-}
-
-func (prop *Properties) SetFirelessUntilPvPDisabled(enabled bool) {
-	if prop.firelessUntilPvPDisabled == nil {
-		panic("match/properties: SetFirelessUntilPvPDisabled called on a Properties without 'firelessUntilPvPDisabled' initialized")
-	}
-
-	prop.firelessUntilPvPDisabled.Store(enabled)
 }
 
 // PvPAt returns the time when PvP will be enabled in the match.
@@ -217,6 +381,24 @@ func (prop *Properties) TeamSize() team.Size {
 // It is set during the pre-setup phase of a match.
 func (prop *Properties) SetTeamSize(tz team.Size) {
 	prop.tz.Store(uint32(tz))
+}
+
+// InitialFood returns the initial food for the match.
+func (prop *Properties) InitialFood() int {
+	if prop.initialFood == nil {
+		panic("match/properties: InitialFood() called before initialization")
+	}
+
+	return int(prop.initialFood.Load())
+}
+
+// SetInitialFood sets the initial food for the match.
+func (prop *Properties) SetInitialFood(food int) {
+	if prop.initialFood == nil {
+		panic("match/properties: SetInitialFood called on a Properties without 'initialFood' initialized")
+	}
+
+	prop.initialFood.Store(uint32(food))
 }
 
 // Started returns true if the match has started.

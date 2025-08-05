@@ -79,8 +79,8 @@ func (MainSubmittable) Submit(p *player.Player, slot int, _ item.Stack) {
 	if slot == mainPracticeToggleSlot {
 		match.Current().Practice().ToggleEnabled()
 		buildAndShowMainMenu(p, last_menu(part.Session()), false)
-
-		return
+	} else if slot == mainAdditionalOptionsSlot {
+		inv.UpdateMenu(p, buildAdditional(match.Current()))
 	}
 }
 

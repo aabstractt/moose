@@ -179,7 +179,7 @@ func startScatter(prop *match.Properties) error {
 					}
 
 					moose.MatchWorld.Exec(func(tx *world.Tx) {
-						if err := part.ApplyMatchAttributes(tx, match.RandomSpawn(tx, prop.Border().InitialSize())); err != nil {
+						if err := part.ApplyMatchAttributes(match.RandomSpawn(tx, prop.Border().InitialSize()), prop.InitialFood(), tx); err != nil {
 							panic("match/properties: ApplyMatchAttributes failed: " + err.Error())
 						}
 					})

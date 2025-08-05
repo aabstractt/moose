@@ -3,6 +3,7 @@ package participant
 import (
 	"errors"
 	"github.com/aabstractt/moose"
+	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
@@ -64,7 +65,7 @@ func (t *Tracker) EntityHandle() *world.EntityHandle {
 	return t.h
 }
 
-func (t *Tracker) ApplyMatchAttributes(newTx *world.Tx, pos mgl64.Vec3) error {
+func (t *Tracker) ApplyMatchAttributes(pos mgl64.Vec3, foodAmount int, newTx *world.Tx) error {
 	if t.practice == nil {
 		return errors.New("tracker: trying to scatter a player without 'practice' initialized")
 	} else if t.h == nil {
@@ -92,6 +93,10 @@ func (t *Tracker) ApplyMatchAttributes(newTx *world.Tx, pos mgl64.Vec3) error {
 		p.SetFood(20)
 		p.Inventory().Clear()
 		p.Armour().Clear()
+
+		if _, err := p.Inventory().AddItem(item.NewStack(item.Beef{Cooked: true}, foodAmount)); err != nil {
+			panic("participant/tracker: ApplyMatchAttributes failed to add food to inventory: " + err.Error())
+		}
 
 		oldTxt.RemoveEntity(p) // Remove the player from his old world
 

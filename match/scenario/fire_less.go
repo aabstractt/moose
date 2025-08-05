@@ -21,10 +21,8 @@ func (fl *FireLess) HandleHurt(_ *player.Player, ctx *context.HurtContext) {
 	}
 
 	// The fire damage can be cancelled if this state is enabled or if
-	// the 'FirelessUntilPvPDisabled' flag is set to true.
-	if !fl.Enabled() && !match.Current().FirelessUntilPvPDisabled() {
-		return
+	// the 'FirelessBeforePvP' flag is set to true.
+	if fl.Enabled() || (match.Current().FirelessBeforePvP() && !match.Current().PvP()) {
+		ctx.Cancel()
 	}
-
-	ctx.Cancel()
 }

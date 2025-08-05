@@ -14,6 +14,10 @@ type Border struct {
 	initialSize *atomic.Uint32
 	currentSize *atomic.Uint32
 
+	// randomTeleportAtThreshold is used to determine if the players outside the border should be teleported
+	// randomly within the border just when the border shrinks to 500x500
+	randomTeleportAtThreshold *atomic.Bool
+
 	injected *atomic.Bool
 }
 
@@ -23,7 +27,9 @@ func newBorder() *Border {
 		nextShrinkAt:  time.Time{},
 		initialSize:   atomic.NewUint32(100), // Default initial size of 100
 		currentSize:   atomic.NewUint32(100), // Start with the same size as initial size
-		injected:      atomic.NewBool(false),
+
+		randomTeleportAtThreshold: atomic.NewBool(true), // Default to false, meaning no random teleportation at threshold
+		injected:                  atomic.NewBool(false),
 	}
 }
 
@@ -117,6 +123,25 @@ func (b *Border) NextSize() uint32 {
 
 	// Calculate the next size based on the current size.
 	return current - 1
+}
+
+// ShouldRandomizeTeleportAtThreshold sets whether the players outside the border should be teleported randomly within the border
+// when the border shrinks to 500x500 blocks.
+// I know the name is a shitty name, but it is what it is.
+func (b *Border) ShouldRandomizeTeleportAtThreshold() bool {
+	if b.randomTeleportAtThreshold == nil {
+		panic("match/border: randomTeleportAtThreshold called on a Border without 'randomTeleportAtThreshold' initialized")
+	}
+
+	return b.randomTeleportAtThreshold.Load()
+}
+
+func (b *Border) ToggleRandomTeleportAtThreshold() {
+	if b.randomTeleportAtThreshold == nil {
+		panic("match/border: ToggleRandomTeleportAtThreshold called on a Border without 'randomTeleportAtThreshold' initialized")
+	}
+
+	b.randomTeleportAtThreshold.Store(!b.randomTeleportAtThreshold.Load())
 }
 
 func (b *Border) Shrink() {

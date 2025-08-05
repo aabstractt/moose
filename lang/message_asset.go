@@ -32,6 +32,56 @@ var (
 	SetupMainTeamSizeDisplayName          = newMessageAsset("setup.main_menu.team_size.display_name")
 	SetupMainTeamSizeDescription          = newMessageAsset("setup.main_menu.team_size.description")
 
+	SetupAdditionalOptionsTitle 			  = newMessageAsset("setup.additional_options.title")
+
+	SetupAdditionalOption500x500DisplayName     = newMessageAsset("setup.additional_options.500x500_random.display_name")
+	SetupAdditionalOption500x500Description     = newMessageAsset("setup.additional_options.500x500_random.description", "current")
+	SetupAdditionalOption500x500BroadcastToggle = newMessageAsset("setup.additional_options.500x500_random.broadcast_toggle", "state")
+
+	SetupAdditionalOptionDoNotDisturbDisplayName     = newMessageAsset("setup.additional_options.do_not_disturb.display_name")
+	SetupAdditionalOptionDoNotDisturbDescription     = newMessageAsset("setup.additional_options.do_not_disturb.description", "current")
+	SetupAdditionalOptionDoNotDisturbBroadcastToggle = newMessageAsset("setup.additional_options.do_not_disturb.broadcast_toggle", "state")
+
+	SetupAdditionalOptionMatchPostDisplayName     = newMessageAsset("setup.additional_options.match_post.display_name")
+	SetupAdditionalOptionMatchPostDescription     = newMessageAsset("setup.additional_options.match_post.description", "current")
+	SetupAdditionalOptionMatchPostBroadcastToggle = newMessageAsset("setup.additional_options.match_post.broadcast_toggle", "state")
+
+	SetupAdditionalOptionGracePeriodDurationDisplayName      = newMessageAsset("setup.additional_options.grace_period_duration.display_name")
+	SetupAdditionalOptionGracePeriodDurationDescription      = newMessageAsset("setup.additional_options.grace_period_duration.description", "current")
+	SetupAdditionalOptionGracePeriodDurationBroadcastChanged = newMessageAsset("setup.additional_options.grace_period_duration.broadcast_changed", "value")
+
+	SetupAdditionalOptionFinalHealDisplayName      = newMessageAsset("setup.additional_options.final_heal.display_name")
+	SetupAdditionalOptionFinalHealDescription      = newMessageAsset("setup.additional_options.final_heal.description", "current")
+	SetupAdditionalOptionFinalHealBroadcastChanged = newMessageAsset("setup.additional_options.final_heal.broadcast_changed", "value")
+
+	SetupAdditionalOptionSafeLootDisplayName      = newMessageAsset("setup.additional_options.safe_loot.display_name")
+	SetupAdditionalOptionSafeLootDescription      = newMessageAsset("setup.additional_options.safe_loot.description", "current")
+	SetupAdditionalOptionSafeLootBroadcastToggle = newMessageAsset("setup.additional_options.safe_loot.broadcast_toggle", "value")
+
+	SetupAdditionalOptionInitialFoodDisplayName      = newMessageAsset("setup.additional_options.initial_food.display_name")
+	SetupAdditionalOptionInitialFoodDescription      = newMessageAsset("setup.additional_options.initial_food.description", "current")
+	SetupAdditionalOptionInitialFoodBroadcastChanged = newMessageAsset("setup.additional_options.initial_food.broadcast_changed", "value")
+
+	SetupAdditionalOptionOpeningAtDisplayName      = newMessageAsset("setup.additional_options.opening_at.display_name")
+	SetupAdditionalOptionOpeningAtDescription      = newMessageAsset("setup.additional_options.opening_at.description", "current")
+	SetupAdditionalOptionOpeningAtBroadcastChanged = newMessageAsset("setup.additional_options.opening_at.broadcast_changed", "value")
+
+	SetupAdditionalOptionFireLessBeforePvpDisplayName      = newMessageAsset("setup.additional_options.fire_less_before_pvp.display_name")
+	SetupAdditionalOptionFireLessBeforePvpDescription      = newMessageAsset("setup.additional_options.fire_less_before_pvp.description", "current")
+	SetupAdditionalOptionFireLessBeforePvpBroadcastToggle = newMessageAsset("setup.additional_options.fire_less_before_pvp.broadcast_toggle", "value")
+
+	SetupAdditionalOptionAppleRateDisplayName      = newMessageAsset("setup.additional_options.apple_rate.display_name")
+	SetupAdditionalOptionAppleRateDescription      = newMessageAsset("setup.additional_options.apple_rate.description", "current")
+	SetupAdditionalOptionAppleRateBroadcastChanged = newMessageAsset("setup.additional_options.apple_rate.broadcast_changed", "value")
+
+	SetupAdditionalOptionShearsRateDisplayName      = newMessageAsset("setup.additional_options.shears_rate.display_name")
+	SetupAdditionalOptionShearsRateDescription      = newMessageAsset("setup.additional_options.shears_rate.description", "current")
+	SetupAdditionalOptionShearsRateBroadcastChanged = newMessageAsset("setup.additional_options.shears_rate.broadcast_changed", "value")
+
+	SetupAdditionalOptionNetherDisplayName      = newMessageAsset("setup.additional_options.nether.display_name")
+	SetupAdditionalOptionNetherDescription      = newMessageAsset("setup.additional_options.nether.description", "current")
+	SetupAdditionalOptionNetherBroadcastToggle = newMessageAsset("setup.additional_options.nether.broadcast_toggle", "value")
+
 	MatchTimerSet          = newMessageAsset("match.timer_set", "countdown")
 	MatchTimerSetBroadcast = newMessageAsset("match.timer_set_broadcast", "countdown")
 
@@ -274,11 +324,6 @@ func adjust() {
 	if err := yaml.Unmarshal(payloadAsBytes, &registry); err != nil {
 		panic("lang/message_asset: unmarshal assets/messages.yml: " + err.Error())
 	}
-
-	slog.Info("printing message assets from assets/messages.yml")
-	slog.Info("output: ", "payloadAsBytes", registry)
-
-	slog.Info("lang/message_asset: Adjusting internal message assets for Minecraft formatting")
 
 	var stringToMinecraft []string
 	for _, color := range colors {
