@@ -1,6 +1,7 @@
 package scenario
 
 import (
+	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/peex/player/context"
 	"github.com/df-mc/dragonfly/server/player"
 )
@@ -19,8 +20,10 @@ func (fl *FireLess) HandleHurt(_ *player.Player, ctx *context.HurtContext) {
 		return
 	}
 
-	if !fl.Enabled() {
-		return // If the FireLess scenario is not enabled, do nothing.
+	// The fire damage can be cancelled if this state is enabled or if
+	// the 'FirelessUntilPvPDisabled' flag is set to true.
+	if !fl.Enabled() && !match.Current().FirelessUntilPvPDisabled() {
+		return
 	}
 
 	ctx.Cancel()

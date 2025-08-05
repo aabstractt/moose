@@ -10,7 +10,6 @@ import (
 	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/world"
 	"go.uber.org/atomic"
-	"log/slog"
 	"strconv"
 	"sync"
 	"time"
@@ -31,6 +30,9 @@ type Properties struct {
 
 	scatteringAt time.Time    // The time when the match scattering will occur, used to determine when players are scattered in the match area
 	scattering   *atomic.Bool // Whether the match scattering is in progress, used to determine if players are being scattered
+
+	// This is used to know if the fireless is enabled just before the PvP is enabled.
+	firelessUntilPvPDisabled *atomic.Bool
 
 	pvpAt  time.Duration // The time when PvP will be enabled in the match, used to determine when players can inject attacking each other
 	pvp    *atomic.Bool  // Whether PvP is enabled in the match, used to determine if players can attack each other
@@ -88,125 +90,29 @@ func (prop *Properties) Scattering() bool {
 	return prop.scattering.Load()
 }
 
-func (prop *Properties) Scatter() error {
-	if prop.scatteringAt.IsZero() {
-		return errors.New("method 'ApplyMatchAttributes' called before 'SetScatteringAt' was called")
-	} else if prop.scattering == nil {
-		return errors.New("method 'ApplyMatchAttributes' called before 'scattering' was initialized")
-	} else if prop.scattering.Load() {
-		return errors.New("method 'ApplyMatchAttributes' called when scattering is already in progress")
-	} else if prop.playersAlive == nil {
-		return errors.New("method 'ApplyMatchAttributes' called without 'playersAlive' initialized")
-	} else if prop.playersAlive.Load() <= 0 {
-		return errors.New("method 'ApplyMatchAttributes' called with no players alive")
-	} else if prop.tz == nil {
-		return errors.New("method 'ApplyMatchAttributes' called without 'tz' initialized")
-	} else if w, err := moose.LoadWorld("match1"); err != nil {
-		return errors.New("method 'ApplyMatchAttributes' failed to load match world: " + err.Error())
-	} else {
-		prop.scattering.Store(true) // Set scattering to true, indicating scattering has started
-		moose.MatchWorld = w
-
-		t := time.NewTicker(time.Millisecond * 750) // Ticker to search a participant to scatter every 750 milliseconds (0.75 seconds)
-		go func() {
-			defer t.Stop()
-			for range t.C {
-				if moose.Srv == nil {
-					slog.Error("server is nil, exiting scatter ticker")
-					return
-				}
-
-				found := false
-				for part := range participant.All() {
-					if part.Offline() || part.Playing() || part.Died() {
-						continue
-					}
-
-					moose.MatchWorld.Exec(func(tx *world.Tx) {
-						if err := part.ApplyMatchAttributes(tx, RandomSpawn(tx, prop.b.InitialSize())); err != nil {
-							panic("match/properties: ApplyMatchAttributes failed: " + err.Error())
-						}
-					})
-
-					found = true
-
-					break
-				}
-
-				if found {
-					continue
-				}
-
-				if _, err := prop.inject(); err != nil {
-					panic(err)
-				}
-
-				t.Stop()
-			}
-		}()
+func (prop *Properties) MarkScattering() {
+	if prop.scattering == nil {
+		panic("match/properties: MarkScattering called on a Properties without 'scattering' initialized")
 	}
 
-	if _, err := chat.Global.WriteString(lang.MatchScatteringBroadcastCountdownEnd.Build()); err != nil {
-		return errors.New("match/properties: ApplyMatchAttributes broadcast failed: " + err.Error())
-	}
-
-	return nil
+	prop.scattering.Store(true) // Set scattering to true, indicating scattering is in progress
 }
 
-func (prop *Properties) inject() (int, error) {
-	if !prop.startedAt.IsZero() {
-		return 0, errors.New("match/properties: inject called on a Properties that has already started")
+// FirelessUntilPvPDisabled returns whether the fireless is enabled until PvP is disabled.
+func (prop *Properties) FirelessUntilPvPDisabled() bool {
+	if prop.firelessUntilPvPDisabled == nil {
+		panic("match/properties: FirelessUntilPvPDisabled called on a Properties without 'firelessUntilPvPDisabled' initialized")
 	}
 
-	if prop.pvpAt <= time.Second {
-		return 0, errors.New("match/properties: inject called without 'pvpAt' initialized")
+	return prop.firelessUntilPvPDisabled.Load()
+}
+
+func (prop *Properties) SetFirelessUntilPvPDisabled(enabled bool) {
+	if prop.firelessUntilPvPDisabled == nil {
+		panic("match/properties: SetFirelessUntilPvPDisabled called on a Properties without 'firelessUntilPvPDisabled' initialized")
 	}
 
-	if prop.pvp == nil {
-		return 0, errors.New("match/properties: inject called without 'pvp' initialized")
-	}
-
-	if prop.healAt <= time.Second {
-		return 0, errors.New("match/properties: inject called without 'healAt' initialized")
-	}
-
-	if prop.healed == nil {
-		return 0, errors.New("match/properties: inject called without 'healed' initialized")
-	}
-
-	if prop.tz == nil {
-		return 0, errors.New("match/properties: inject called without 'tz' initialized")
-	}
-
-	prop.duration = 0 // Reset duration to zero when the match starts
-
-	time.AfterFunc(time.Second*10, func() {
-		prop.startedAt = time.Now()
-
-		moose.MatchWorld.Exec(func(tx *world.Tx) {
-			prop.b.Inject(tx)
-
-			for ent := range tx.Players() {
-				p, ok := ent.(*player.Player)
-				if !ok {
-					panic("match/properties: inject called on an Entity that is not a player.Player")
-				}
-
-				if p == nil {
-					panic("match/properties: inject called on a nil player.Player")
-				}
-
-				p.SetMobile()
-				p.Message(lang.MatchSuccessfullyStarted.Build(
-					lang.DurationToRoundedTime(prop.pvpAt),
-					lang.DurationToRoundedTime(prop.healAt),
-					lang.DurationToRoundedTime(prop.b.firstShrinkAt),
-				))
-			}
-		})
-	})
-
-	return chat.Global.WriteString(lang.MatchSuccessfullyScattered.Build(moose.ScatteredSize.Load()))
+	prop.firelessUntilPvPDisabled.Store(enabled)
 }
 
 // PvPAt returns the time when PvP will be enabled in the match.
@@ -236,24 +142,6 @@ func (prop *Properties) PvP() bool {
 	return prop.pvp.Load()
 }
 
-func (prop *Properties) EnablePvP() error {
-	if prop.pvp == nil {
-		return errors.New("match/properties: EnablePvP called on a Properties without 'pvp' initialized")
-	}
-
-	if prop.pvp.Load() {
-		return errors.New("match/properties: EnablePvP called when PvP is already enabled")
-	}
-
-	prop.pvp.Store(true) // Set PvP to true, indicating PvP is enabled
-
-	if _, err := chat.Global.WriteString(lang.MatchPvPBroadcastCountdownEnd.Build()); err != nil {
-		return errors.New("match/properties: EnablePvP broadcast failed: " + err.Error())
-	}
-
-	return nil
-}
-
 // HealAt returns the time when players will be healed in the match.
 func (prop *Properties) HealAt() time.Duration {
 	if prop.healAt <= time.Second {
@@ -279,36 +167,6 @@ func (prop *Properties) Healed() bool {
 	}
 
 	return prop.healed.Load()
-}
-
-func (prop *Properties) Heal(tx *world.Tx) error {
-	if prop.healed == nil {
-		return errors.New("match/properties: Heal called on a Properties without 'healed' initialized")
-	}
-
-	if prop.healed.Load() {
-		return errors.New("match/properties: Heal called when players have already been healed")
-	}
-
-	prop.healed.Store(true) // Set healed to true, indicating players have been healed
-
-	for ent := range tx.Players() {
-		if p, ok := ent.(*player.Player); !ok {
-			return errors.New("match/properties: Heal called on an Entity that is not a player.Player")
-		} else if p == nil {
-			return errors.New("match/properties: Heal called on a nil player.Player")
-		} else if prop := participant.ByXUID(p.XUID()); prop == nil {
-			return errors.New("match/properties: Heal called on a player that is not a participant")
-		} else {
-			p.Heal(p.MaxHealth(), nil) // Heal the player to their maximum health
-		}
-	}
-
-	if _, err := chat.Global.WriteString(lang.MatchHealBroadcastCountdownEnd.Build()); err != nil {
-		return errors.New("match/properties: Heal broadcast failed: " + err.Error())
-	}
-
-	return nil
 }
 
 // Practice returns the practice properties for the match.
@@ -385,6 +243,93 @@ func (prop *Properties) CalculateDuration() time.Duration {
 	prop.duration = time.Now().Sub(prop.startedAt)
 
 	return prop.duration
+}
+
+func (prop *Properties) Start() error {
+	if !prop.startedAt.IsZero() {
+		return errors.New("match/properties: trying to start a match that has already started")
+	} else if prop.pvpAt <= time.Second {
+		return errors.New("match/properties: trying to start a match without 'pvpAt' initialized")
+	} else if prop.pvp == nil {
+		return errors.New("match/properties: trying to start a match without 'pvp' initialized")
+	} else if prop.healAt <= time.Second {
+		return errors.New("match/properties: trying to start a match without 'healAt' initialized")
+	} else if prop.healed == nil {
+		return errors.New("match/properties: trying to start a match without 'healed' initialized")
+	} else if prop.tz == nil {
+		return errors.New("match/properties: trying to start a match without 'tz' initialized")
+	} else if _, err := chat.Global.WriteString(lang.MatchSuccessfullyScattered.Build(moose.ScatteredSize.Load())); err != nil {
+		return errors.New("match/properties: trying to broadcast match start failed: " + err.Error())
+	}
+
+	time.AfterFunc(time.Second*10, func() {
+		prop.startedAt = time.Now()
+
+		moose.MatchWorld.Exec(func(tx *world.Tx) {
+			prop.b.Inject(tx)
+
+			for ent := range tx.Players() {
+				if p, ok := ent.(*player.Player); !ok {
+					panic("match/properties: trying to start a match with an Entity that is not a player.Player")
+				} else if p == nil {
+					panic("match/properties: trying to start a match with a nil player.Player")
+				} else {
+					p.SetMobile()
+					p.Message(lang.MatchSuccessfullyStarted.Build(
+						lang.DurationToRoundedTime(prop.pvpAt),
+						lang.DurationToRoundedTime(prop.healAt),
+						lang.DurationToRoundedTime(prop.b.firstShrinkAt),
+					))
+				}
+			}
+		})
+	})
+
+	prop.duration = 0 // Reset duration to zero when the match starts
+
+	return nil
+}
+
+// EnablePvP enables PvP in the match.
+// It broadcasts a message to all players and sets the PvP state to true.
+func (prop *Properties) EnablePvP() error {
+	if prop.pvp == nil {
+		return errors.New("match/properties: EnablePvP called on a Properties without 'pvp' initialized")
+	} else if prop.pvp.Load() {
+		return errors.New("match/properties: EnablePvP called when PvP is already enabled")
+	} else if _, err := chat.Global.WriteString(lang.MatchPvPBroadcastCountdownEnd.Build()); err != nil {
+		return errors.New("match/properties: EnablePvP broadcast failed: " + err.Error())
+	}
+
+	prop.pvp.Store(true) // Set PvP to true, indicating PvP is enabled
+
+	return nil
+}
+
+func (prop *Properties) Heal(tx *world.Tx) error {
+	if prop.healed == nil {
+		return errors.New("match/properties: Heal called on a Properties without 'healed' initialized")
+	} else if prop.healed.Load() {
+		return errors.New("match/properties: Heal called when players have already been healed")
+	} else if _, err := chat.Global.WriteString(lang.MatchHealBroadcastCountdownEnd.Build()); err != nil {
+		return errors.New("match/properties: Heal broadcast failed: " + err.Error())
+	}
+
+	prop.healed.Store(true) // Set healed to true, indicating players have been healed
+
+	for ent := range tx.Players() {
+		if p, ok := ent.(*player.Player); !ok {
+			return errors.New("match/properties: Heal called on an Entity that is not a player.Player")
+		} else if p == nil {
+			return errors.New("match/properties: Heal called on a nil player.Player")
+		} else if prop := participant.ByXUID(p.XUID()); prop == nil {
+			return errors.New("match/properties: Heal called on a player that is not a participant")
+		} else {
+			p.Heal(p.MaxHealth(), nil) // Heal the player to their maximum health
+		}
+	}
+
+	return nil
 }
 
 var (

@@ -13,6 +13,7 @@ import (
 	phandler "github.com/aabstractt/moose/participant/handler"
 	tcmd "github.com/aabstractt/moose/team/cmd"
 	"github.com/df-mc/dragonfly/server"
+	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/pelletier/go-toml"
@@ -100,7 +101,7 @@ func tickStarting(prop *match.Properties) error {
 	} else if scatterAt := prop.ScatteringAt(); scatterAt.IsZero() {
 		return nil
 	} else if now := time.Now(); now.After(scatterAt) {
-		return prop.Scatter()
+		return startScatter(prop)
 	} else if sec := lang.DurationToSeconds(scatterAt.Sub(now)); sec < 0 {
 		return errors.New("tickStarting: negative time until scattering")
 	} else if index := slices.Index(moose.SecondsNeededToBroadcast, sec); index == -1 {
@@ -111,6 +112,82 @@ func tickStarting(prop *match.Properties) error {
 		return fmt.Errorf("broadcast scattering countdown: %v", err)
 	} else {
 		moose.LastScatterBroadcasted = index // Update the last broadcasted index
+	}
+
+	return nil
+}
+
+func startScatter(prop *match.Properties) error {
+	if prop.ScatteringAt().IsZero() {
+		return errors.New("trying to start scattering without 'scatteringAt' initialized")
+	} else if prop.Scattering() {
+		return errors.New("trying to start scattering when scattering has already started")
+	} else if prop.PlayersAlive() <= 0 {
+		return errors.New("trying to start scattering with no players alive")
+	} else if w, err := moose.LoadWorld("match1"); err != nil {
+		return errors.New("method 'ApplyMatchAttributes' failed to load match world: " + err.Error())
+	} else if _, err := chat.Global.WriteString(lang.MatchScatteringBroadcastCountdownEnd.Build()); err != nil {
+		return errors.New("match/properties: ApplyMatchAttributes broadcast failed: " + err.Error())
+	} else {
+		moose.PracticeWorld.Exec(func(tx *world.Tx) {
+			for ent := range tx.Players() {
+				if p, ok := ent.(*player.Player); !ok {
+					panic("match/properties: trying to scatter a non-player entity")
+				} else if p == nil {
+					panic("match/properties: trying to scatter a player without participant initialized")
+				} else if part := participant.ByXUID(p.XUID()); part == nil {
+					panic("match/properties: trying to scatter a player that is not a participant")
+				} else if part.Offline() {
+					panic("match/properties: trying to scatter a player that is offline")
+				} else if part.Playing() || part.Died() {
+					panic("match/properties: trying to scatter a player that is already playing")
+				} else {
+					part.TogglePractice()
+					prop.Practice().Submit(p, tx)
+				}
+			}
+		})
+		
+		prop.MarkScattering()
+		moose.MatchWorld = w
+
+		t := time.NewTicker(time.Millisecond * 750) // Ticker to search a participant to scatter every 750 milliseconds (0.75 seconds)
+		go func() {
+			defer t.Stop()
+			for range t.C {
+				if moose.Srv == nil {
+					panic("match/properties: moose.Srv is nil")
+					return
+				}
+
+				found := false
+				for part := range participant.All() {
+					if part.Offline() || part.Playing() || part.Died() {
+						continue
+					}
+
+					moose.MatchWorld.Exec(func(tx *world.Tx) {
+						if err := part.ApplyMatchAttributes(tx, match.RandomSpawn(tx, prop.Border().InitialSize())); err != nil {
+							panic("match/properties: ApplyMatchAttributes failed: " + err.Error())
+						}
+					})
+
+					found = true
+
+					break
+				}
+
+				if found {
+					continue
+				}
+
+				t.Stop()
+
+				if err := prop.Start(); err != nil {
+					panic(err)
+				}
+			}
+		}()
 	}
 
 	return nil

@@ -141,6 +141,8 @@ func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
 		counter = countWorldPlayers(oldTxt)
 	}
 
+	ResetAttributes(p)
+
 	// Remove the player from the old world using the old transaction provided by
 	// the command handler, so we can teleport them to the new world.
 	oldTxt.RemoveEntity(p)
@@ -153,11 +155,9 @@ func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
 			panic("match/practice: Submit failed to add player to new world transaction")
 		}
 
-		ResetAttributes(newPlayer)
-
 		if dest == moose.PracticeWorld {
-			GivePracticeAttributes(newPlayer)
 			newPlayer.Teleport(RandomSpawn(newTx, prac.WorldSize()))
+			GivePracticeAttributes(newPlayer)
 
 			// Count the online players from the new transaction,
 			// this is because the new transaction is from the practice world,

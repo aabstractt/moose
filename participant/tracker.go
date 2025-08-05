@@ -3,7 +3,6 @@ package participant
 import (
 	"errors"
 	"github.com/aabstractt/moose"
-	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
@@ -84,7 +83,7 @@ func (t *Tracker) ApplyMatchAttributes(newTx *world.Tx, pos mgl64.Vec3) error {
 			p.RemoveEffect(eff.Type())
 		}
 
-		p.Heal(p.MaxHealth(), entity.FoodHealingSource{})
+		p.Heal(p.MaxHealth(), nil)
 		p.SetGameMode(world.GameModeSurvival)
 		p.SetExperienceProgress(0)
 		p.SetExperienceLevel(0)
@@ -99,8 +98,8 @@ func (t *Tracker) ApplyMatchAttributes(newTx *world.Tx, pos mgl64.Vec3) error {
 		if p, ok := newTx.AddEntity(t.h).(*player.Player); !ok {
 			panic("match/properties: StartScatter called on an Entity that is not a player.Player")
 		} else {
-			p.Teleport(pos)
 			t.SetPlaying(true) // Set the player as playing in the match
+			p.Teleport(pos)
 		}
 
 		moose.ScatteredSize.Inc()
