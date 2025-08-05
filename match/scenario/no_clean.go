@@ -5,6 +5,7 @@ import (
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/participant"
+	"github.com/aabstractt/peex"
 	"github.com/aabstractt/peex/player/context"
 	"github.com/df-mc/dragonfly/server/player"
 )
@@ -114,7 +115,7 @@ func Inject() {
 		displayName: lang.ScenarioNoCleanDisplayName.Build(),
 		description: lang.ScenarioNoCleanDescription.BuildMany(),
 
-		h: &NoClean{newState()},
+		h: &NoClean{newState(peex.LowestPriority)},
 	})
 
 	register(Setting{
@@ -122,7 +123,7 @@ func Inject() {
 		displayName: lang.ScenarioDoNotDisturbDisplayName.Build(),
 		description: lang.ScenarioDoNotDisturbDescription.BuildMany(),
 
-		h: &DoNotDisturb{newState()},
+		h: &DoNotDisturb{newState(peex.LowestPriority)},
 	})
 
 	register(Setting{
@@ -130,7 +131,7 @@ func Inject() {
 		displayName: lang.ScenarioFireLessDisplayName.Build(),
 		description: lang.ScenarioFireLessDescription.BuildMany(),
 
-		h: &FireLess{newState()},
+		h: &FireLess{newState(peex.LowestPriority)},
 	})
 
 	register(Setting{
@@ -138,6 +139,6 @@ func Inject() {
 		displayName: lang.ScenarioCutCleanDisplayName.Build(),
 		description: lang.ScenarioCutCleanDescription.BuildMany(),
 
-		h: &CutClean{newState(), 1, 1},
+		h: &CutClean{newState(peex.NormalPriority), 1, 1},
 	})
 }

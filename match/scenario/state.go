@@ -1,13 +1,22 @@
 package scenario
 
-import "go.uber.org/atomic"
+import (
+	"github.com/aabstractt/peex"
+	"go.uber.org/atomic"
+)
 
 type State struct {
-	val *atomic.Bool
+	val      *atomic.Bool
+	priority peex.Priority
 }
 
-func newState() *State {
-	return &State{atomic.NewBool(false)}
+func newState(priority peex.Priority) *State {
+	return &State{atomic.NewBool(false), priority}
+}
+
+// Priority returns the priority of the scenario state.
+func (s *State) Priority() peex.Priority {
+	return s.priority
 }
 
 // Enabled returns whether the scenario is enabled or not.

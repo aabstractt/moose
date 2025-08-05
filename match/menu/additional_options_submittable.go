@@ -4,6 +4,7 @@ import (
 	"errors"
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
+	"github.com/aabstractt/moose/participant"
 	"github.com/bedrock-gophers/inv/inv"
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/item"
@@ -83,15 +84,20 @@ func buildAdditional(prop *match.Properties) inv.Menu {
 }
 
 func (additionalOptionsSubmittable) Submit(p *player.Player, slot int, it item.Stack) {
+	part := participant.ByXUID(p.XUID())
+	if part == nil {
+		panic("no part item")
+	}
+
 	prop := match.Current()
 	if slot == random500x500Slot {
 		prop.Border().ToggleRandomTeleportAtThreshold()
-		_, _ = chat.Global.WriteString(lang.SetupAdditionalOption500x500BroadcastToggle.Build(lang.NiceState(prop.Border().ShouldRandomizeTeleportAtThreshold())))
+		_, _ = chat.Global.WriteString(lang.SetupAdditionalOption500x500BroadcastToggle.Build(p.Name(), lang.NiceState(prop.Border().ShouldRandomizeTeleportAtThreshold())))
 	} else if slot == doNotDisturbSlot {
 		prop.SetDNDAtThreshold(!prop.DNDAtThreshold())
-		_, _ = chat.Global.WriteString(lang.SetupAdditionalOptionDoNotDisturbBroadcastToggle.Build(lang.NiceState(prop.DNDAtThreshold())))
+		_, _ = chat.Global.WriteString(lang.SetupAdditionalOptionDoNotDisturbBroadcastToggle.Build(p.Name(), lang.NiceState(prop.DNDAtThreshold())))
 	} else if slot == matchPostSlot {
-		if err := prop.Announce(); err != nil && !errors.Is(err, match.ErrAlreadyAnnounced) {
+		if err := prop.Announce(p.Name()); err != nil && !errors.Is(err, match.ErrAlreadyAnnounced) {
 			panic("could not toggle match post: " + err.Error())
 		} else if err != nil {
 			p.Message(text.Red + "This match has already been announced and cannot be toggled again.")
@@ -103,14 +109,14 @@ func (additionalOptionsSubmittable) Submit(p *player.Player, slot int, it item.S
 		// TODO: Handle the final heal change
 		p.Message(text.Red + "This feature is not implemented yet.")
 	} else if slot == safeLootSlot {
-		_, _ = chat.Global.WriteString(lang.SetupAdditionalOptionSafeLootBroadcastToggle.Build(lang.NiceState(prop.ToggleSafeLootAtThreshold())))
+		_, _ = chat.Global.WriteString(lang.SetupAdditionalOptionSafeLootBroadcastToggle.Build(p.Name(), lang.NiceState(prop.ToggleSafeLootAtThreshold())))
 	} else if slot == initialFoodSlot {
 		// TODO: Handle the initial food change
 		p.Message(text.Red + "This feature is not implemented yet.")
 	} else if slot == openingAtSlot {
 		// TODO: Handle the opening at change
 	} else if slot == fireLessBeforePvpSlot {
-		_, _ = chat.Global.WriteString(lang.SetupAdditionalOptionFireLessBeforePvpBroadcastToggle.Build(lang.NiceState(prop.ToggleFirelessBeforePvP())))
+		_, _ = chat.Global.WriteString(lang.SetupAdditionalOptionFireLessBeforePvpBroadcastToggle.Build(p.Name(), lang.NiceState(prop.ToggleFirelessBeforePvP())))
 	} else if slot == appleRateSlot {
 		// TODO: Handle the apple rate change
 		p.Message(text.Red + "This feature is not implemented yet.")
@@ -119,4 +125,6 @@ func (additionalOptionsSubmittable) Submit(p *player.Player, slot int, it item.S
 	} else if slot == netherSlot {
 		// TODO: Handle the nether change
 	}
+
+	inv.UpdateMenu(p, buildAdditional(prop))
 }

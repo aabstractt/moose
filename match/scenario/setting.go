@@ -2,7 +2,6 @@ package scenario
 
 import (
 	"github.com/aabstractt/moose/lang"
-	"github.com/aabstractt/peex"
 	"github.com/aabstractt/peex/player"
 	"iter"
 	"maps"
@@ -41,26 +40,27 @@ func MenuDescription() string {
 }
 
 func register(set Setting) {
+	prior := set.h.Priority()
 	if h, ok := set.h.(player.AttackEntityHandler); ok {
-		player.AttackEntityRegistry().Store(h, peex.NormalPriority)
+		player.AttackEntityRegistry().Store(h, prior)
 	}
 	if h, ok := set.h.(player.HurtHandler); ok {
-		player.HurtRegistry().Store(h, peex.NormalPriority)
+		player.HurtRegistry().Store(h, prior)
 	}
 	if h, ok := set.h.(player.DeathHandler); ok {
-		player.DeathRegistry().Store(h, peex.NormalPriority)
+		player.DeathRegistry().Store(h, prior)
 	}
 	if h, ok := set.h.(player.BlockBreakHandler); ok {
-		player.BlockBreakRegistry().Store(h, peex.NormalPriority)
+		player.BlockBreakRegistry().Store(h, prior)
 	}
 	if h, ok := set.h.(player.BlockPlaceHandler); ok {
-		player.BlockPlaceRegistry().Store(h, peex.NormalPriority)
+		player.BlockPlaceRegistry().Store(h, prior)
 	}
 	if h, ok := set.h.(player.ChatHandler); ok {
-		player.ChatRegistry().Store(h, peex.NormalPriority)
+		player.ChatRegistry().Store(h, prior)
 	}
 	if h, ok := set.h.(player.RespawnHandler); ok {
-		player.RespawnRegistry().Store(h, peex.NormalPriority)
+		player.RespawnRegistry().Store(h, prior)
 	}
 
 	values[set.name] = set // Store the setting in the values map

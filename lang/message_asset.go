@@ -48,51 +48,51 @@ var (
 
 	SetupAdditionalOption500x500DisplayName     = newMessageAsset("setup.additional_options.500x500_random.display_name")
 	SetupAdditionalOption500x500Description     = newMessageAsset("setup.additional_options.500x500_random.description", "state")
-	SetupAdditionalOption500x500BroadcastToggle = newMessageAsset("setup.additional_options.500x500_random.broadcast_toggle", "state")
+	SetupAdditionalOption500x500BroadcastToggle = newMessageAsset("setup.additional_options.500x500_random.broadcast_toggle", "player", "state")
 
 	SetupAdditionalOptionDoNotDisturbDisplayName     = newMessageAsset("setup.additional_options.do_not_disturb.display_name")
 	SetupAdditionalOptionDoNotDisturbDescription     = newMessageAsset("setup.additional_options.do_not_disturb.description", "state")
-	SetupAdditionalOptionDoNotDisturbBroadcastToggle = newMessageAsset("setup.additional_options.do_not_disturb.broadcast_toggle", "state")
+	SetupAdditionalOptionDoNotDisturbBroadcastToggle = newMessageAsset("setup.additional_options.do_not_disturb.broadcast_toggle", "player", "state")
 
 	SetupAdditionalOptionMatchPostDisplayName     = newMessageAsset("setup.additional_options.match_post.display_name")
 	SetupAdditionalOptionMatchPostDescription     = newMessageAsset("setup.additional_options.match_post.description", "state")
-	SetupAdditionalOptionMatchPostBroadcastToggle = newMessageAsset("setup.additional_options.match_post.broadcast_toggle", "state")
+	SetupAdditionalOptionMatchPostBroadcastToggle = newMessageAsset("setup.additional_options.match_post.broadcast_toggle", "player", "state")
 
 	SetupAdditionalOptionGracePeriodDurationDisplayName      = newMessageAsset("setup.additional_options.grace_period_duration.display_name")
 	SetupAdditionalOptionGracePeriodDurationDescription      = newMessageAsset("setup.additional_options.grace_period_duration.description", "current")
-	SetupAdditionalOptionGracePeriodDurationBroadcastChanged = newMessageAsset("setup.additional_options.grace_period_duration.broadcast_changed", "value")
+	SetupAdditionalOptionGracePeriodDurationBroadcastChanged = newMessageAsset("setup.additional_options.grace_period_duration.broadcast_changed", "player", "value")
 
 	SetupAdditionalOptionFinalHealDisplayName      = newMessageAsset("setup.additional_options.final_heal.display_name")
 	SetupAdditionalOptionFinalHealDescription      = newMessageAsset("setup.additional_options.final_heal.description", "current")
-	SetupAdditionalOptionFinalHealBroadcastChanged = newMessageAsset("setup.additional_options.final_heal.broadcast_changed", "value")
+	SetupAdditionalOptionFinalHealBroadcastChanged = newMessageAsset("setup.additional_options.final_heal.broadcast_changed", "player", "value")
 
 	SetupAdditionalOptionSafeLootDisplayName     = newMessageAsset("setup.additional_options.safe_loot.display_name")
 	SetupAdditionalOptionSafeLootDescription     = newMessageAsset("setup.additional_options.safe_loot.description", "state")
-	SetupAdditionalOptionSafeLootBroadcastToggle = newMessageAsset("setup.additional_options.safe_loot.broadcast_toggle", "state")
+	SetupAdditionalOptionSafeLootBroadcastToggle = newMessageAsset("setup.additional_options.safe_loot.broadcast_toggle", "player", "state")
 
 	SetupAdditionalOptionInitialFoodDisplayName      = newMessageAsset("setup.additional_options.initial_food.display_name")
 	SetupAdditionalOptionInitialFoodDescription      = newMessageAsset("setup.additional_options.initial_food.description", "current")
-	SetupAdditionalOptionInitialFoodBroadcastChanged = newMessageAsset("setup.additional_options.initial_food.broadcast_changed", "value")
+	SetupAdditionalOptionInitialFoodBroadcastChanged = newMessageAsset("setup.additional_options.initial_food.broadcast_changed", "player", "value")
 
 	SetupAdditionalOptionOpeningAtDisplayName      = newMessageAsset("setup.additional_options.opening_at.display_name")
 	SetupAdditionalOptionOpeningAtDescription      = newMessageAsset("setup.additional_options.opening_at.description", "current")
-	SetupAdditionalOptionOpeningAtBroadcastChanged = newMessageAsset("setup.additional_options.opening_at.broadcast_changed", "value")
+	SetupAdditionalOptionOpeningAtBroadcastChanged = newMessageAsset("setup.additional_options.opening_at.broadcast_changed", "player", "value")
 
 	SetupAdditionalOptionFireLessBeforePvpDisplayName     = newMessageAsset("setup.additional_options.fire_less_before_pvp.display_name")
 	SetupAdditionalOptionFireLessBeforePvpDescription     = newMessageAsset("setup.additional_options.fire_less_before_pvp.description", "state")
-	SetupAdditionalOptionFireLessBeforePvpBroadcastToggle = newMessageAsset("setup.additional_options.fire_less_before_pvp.broadcast_toggle", "state")
+	SetupAdditionalOptionFireLessBeforePvpBroadcastToggle = newMessageAsset("setup.additional_options.fire_less_before_pvp.broadcast_toggle", "player", "state")
 
 	SetupAdditionalOptionAppleRateDisplayName      = newMessageAsset("setup.additional_options.apple_rate.display_name")
 	SetupAdditionalOptionAppleRateDescription      = newMessageAsset("setup.additional_options.apple_rate.description", "current")
-	SetupAdditionalOptionAppleRateBroadcastChanged = newMessageAsset("setup.additional_options.apple_rate.broadcast_changed", "value")
+	SetupAdditionalOptionAppleRateBroadcastChanged = newMessageAsset("setup.additional_options.apple_rate.broadcast_changed", "player", "value")
 
 	SetupAdditionalOptionShearsRateDisplayName      = newMessageAsset("setup.additional_options.shears_rate.display_name")
 	SetupAdditionalOptionShearsRateDescription      = newMessageAsset("setup.additional_options.shears_rate.description", "current")
-	SetupAdditionalOptionShearsRateBroadcastChanged = newMessageAsset("setup.additional_options.shears_rate.broadcast_changed", "value")
+	SetupAdditionalOptionShearsRateBroadcastChanged = newMessageAsset("setup.additional_options.shears_rate.broadcast_changed", "player", "value")
 
 	SetupAdditionalOptionNetherDisplayName     = newMessageAsset("setup.additional_options.nether.display_name")
 	SetupAdditionalOptionNetherDescription     = newMessageAsset("setup.additional_options.nether.description", "state")
-	SetupAdditionalOptionNetherBroadcastToggle = newMessageAsset("setup.additional_options.nether.broadcast_toggle", "state")
+	SetupAdditionalOptionNetherBroadcastToggle = newMessageAsset("setup.additional_options.nether.broadcast_toggle", "player", "state")
 
 	MatchTimerSet          = newMessageAsset("match.timer_set", "countdown")
 	MatchTimerSetBroadcast = newMessageAsset("match.timer_set_broadcast", "countdown")

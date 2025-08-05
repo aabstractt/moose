@@ -253,12 +253,12 @@ func (prop *Properties) Announced() bool {
 	return prop.announced.Load()
 }
 
-func (prop *Properties) Announce() error {
+func (prop *Properties) Announce(name string) error {
 	if prop.announced == nil {
 		return errors.New("match/properties: Announce called on a Properties without 'announced' initialized")
 	} else if prop.announced.Load() {
 		return ErrAlreadyAnnounced
-	} else if _, err := chat.Global.WriteString(lang.SetupAdditionalOptionMatchPostBroadcastToggle.Build(lang.NiceState(true))); err != nil {
+	} else if _, err := chat.Global.WriteString(lang.SetupAdditionalOptionMatchPostBroadcastToggle.Build(name, lang.NiceState(true))); err != nil {
 		return errors.New("match/properties: Announce broadcast failed: " + err.Error())
 	} else {
 		prop.announced.Store(true) // Set announced to true, indicating the match has been announced

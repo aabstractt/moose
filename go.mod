@@ -3,7 +3,7 @@ module github.com/aabstractt/moose
 go 1.24.4
 
 require (
-	github.com/aabstractt/peex v0.0.0-20250724031124-f07ab2623ecf
+	github.com/aabstractt/peex v0.0.0-20250805090422-345777c306fe
 	github.com/bedrock-gophers/intercept v0.2.5-0.20250531015042-758008aeb9d4
 	github.com/bedrock-gophers/inv v0.3.0
 	github.com/df-mc/dragonfly v0.10.5

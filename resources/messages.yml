@@ -1,12 +1,12 @@
 defaults:
   boolean:
-    true_as_state: "&aEnabled"
-    false_as_state: "&cDisabled"
+    true_as_state: "&aenabled"
+    false_as_state: "&cdisabled"
 
   no_clean_prefix: "&c[No Clean]"
   dnd_prefix: "&4[Do Not Disturb]"
   practice_prefix: "&4&lPractice &8»&r"
-  prefix: "&4&lWarfineUHC &8&l»&r"
+  prefix: "&8&l(&4UHC&8)&r &8» "
 
 match:
   timer_set: "<!defaults.prefix> &fThe match timer has been set to &e<countdown>&f!"
@@ -101,18 +101,22 @@ board:
 setup:
   additional_options:
     500x500_random:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has <state>&e the option &6'500x500 random'&e!"
       display_name: "&r&e500x500 random"
       description:
-        - "&r&fWhen border is enabled, players outside the border,"
-        - "&r&fwill be randomly teleported inside the 500x500."
+        - "&r&fPlayers outside border will be"
+        - "&r&frandomly teleported within"
+        - "&r&f500x500 area."
         - "&f"
         - "&r&fCurrent: <state>"
         - "&d"
         - "&r&eClick to toggle"
     do_not_disturb:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has <state>&e the option &6'Do Not Disturb'&e!"
       display_name: "&r&eDo Not Disturb"
       description:
-        - "&r&fWhen this option is enabled, upon reaching the 100x100 border,"
+        - "&r&fWhen this option is enabled,"
+        - "&r&fupon reaching the 100x100 border,"
         - "&r&fthe Do Not Disturb scenario will be automatically activated,"
         - "&r&funtil the end of the match."
         - "&f"
@@ -120,6 +124,7 @@ setup:
         - "&d"
         - "&r&eClick to toggle"
     match_post:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has posted the match on &9&lDiscord&r&e!"
       display_name: "&r&eMatch Post"
       description:
         - "&r&fPost the UHC on Discord. To do this,"
@@ -129,6 +134,7 @@ setup:
         - "&d"
         - "&r&eClick to toggle"
     grace_period_duration:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has set the &6'Grace Period Duration'&e to &9<value>&e!"
       display_name: "&r&eGrace Period Duration"
       description:
         - "&r&fSet the grace period duration for the match."
@@ -138,6 +144,7 @@ setup:
         - "&d"
         - "&r&eClick to change"
     final_heal:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has set the &6'Final Heal'&e to &9<value>&e!"
       display_name: "&r&eFinal Heal"
       description:
         - "&r&fSet the time when the final heal will be applied."
@@ -147,17 +154,22 @@ setup:
         - "&d"
         - "&r&eClick to change"
     safe_loot:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has <state>&e the option &6'SafeLoot'&e!"
       display_name: "&r&eSafe Loot"
       description:
-        - "&r&fWhen reaching the 100x100 border, this option will be activated,"
+        - "&r&fWhen reaching the 100x100 border,"
+        - "&r&fthis option will be activated,"
         - "&r&fregardless of whether the scenario is active or not."
-        - "&r&c&lNOTE: &r&eThis option can only be enabled when the &aTimeBomb&e scenario,"
+        - "&f"
+        - "&r&c&lNOTE: &r&eThis option can only be enabled,"
+        - "&r&fwhen the &aTimeBomb&e scenario,"
         - "&eis enabled and when the &aSafeLoot&e scenario is disabled."
         - "&f"
         - "&r&fCurrent: <state>"
         - "&d"
         - "&r&eClick to change"
     initial_food:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has set the &6'Initial Food'&e to &9<value>&e!"
       display_name: "&r&eInitial Food"
       description:
         - "&r&fSet the initial food amount for the match."
@@ -166,40 +178,49 @@ setup:
         - "&d"
         - "&r&eClick to change"
     opening_at:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has set the &6'Opening At'&e to &9<value>&e!"
       display_name: "&r&eOpening At"
       description:
-        - "&r&fSet the time when the server will remove the whitelist to give access to all players."
+        - "&r&fSet the time when the server will remove,"
+        - "&r&fthe whitelist to give access to all players."
         - "&f"
         - "&r&fCurrent: &c<current>"
         - "&d"
         - "&r&eClick to change"
     fire_less_before_pvp:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has <state>&e the option &6'Fireless before PvP'&e!"
       display_name: "&r&eFireless Before PvP"
       description:
-        - "&r&fThis option will activate Fireless before PvP and will desactivate it upon arrival,"
+        - "&r&fThis option will activate Fireless before PvP,"
+        - "&r&fand will desactivate it upon arrival,"
         - "&r&fprovided that the Fireless scenario isnt active."
         - "&f"
         - "&r&fCurrent: <state>"
         - "&d"
         - "&r&eClick to change"
     apple_rate:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has set the &6'Apple Rate'&e to &9<value>%&e!"
       display_name: "&r&eApple Rate"
       description:
-        - "&r&fSet the rate at which apples will fall from trees when they, are broken with any object other than scissors."
+        - "&r&fSet the rate at which apples will,"
+        - "&r&ffall from trees when they,"
         - "&r&fare broken with any object other than scissors."
         - "&f"
         - "&r&fCurrent: &c<current>"
         - "&d"
         - "&r&eClick to change"
     shears_rate:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has set the &6'Shears Rate'&e to &9<value>%&e!"
       display_name: "&r&eShears Rate"
       description:
-        - "&r&fSet the rate at which apples will fall from trees when they are broken with scissors."
+        - "&r&fSet the rate at which apples will fall,"
+        - "&r&ffrom trees when they are broken with scissors."
         - "&f"
         - "&r&fCurrent: &c<current>"
         - "&d"
         - "&r&eClick to change"
     nether:
+      broadcast_toggle: "<!defaults.prefix> &u<player>&e has <state>&e the option &6'Nether'&e!"
       display_name: "&r&eNether"
       description:
         - "&r&fSelect if the Nether will be active for the match."
