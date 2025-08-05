@@ -1,13 +1,44 @@
 package scenario
 
 import (
+	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/peex"
 	"github.com/aabstractt/peex/player"
 	"iter"
 	"maps"
+	"strings"
 )
 
 var values = make(map[string]Setting) // A map of scenario settings, where the key is the scenario name and the value is the Setting instance
+
+func Values() iter.Seq[Setting] {
+	if values == nil {
+		panic("match/scenario: Values called before scenario settings are initialized")
+	}
+
+	return maps.Values(values)
+}
+
+func MenuDescription() string {
+	if values == nil {
+		panic("match/scenario: MenuDescription called before scenario settings are initialized")
+	}
+
+	var desc []string
+	for set := range Values() {
+		if !set.h.Enabled() {
+			continue
+		}
+
+		desc = append(desc, "&r&7- &f" + set.name)
+	}
+
+	if len(desc) == 0 {
+		desc = append(desc, "&r&7- &fNo scenarios enabled")
+	}
+
+	return lang.Colour(strings.Join(desc, "\n"))
+}
 
 func register(set Setting) {
 	if h, ok := set.h.(player.AttackEntityHandler); ok {
@@ -33,14 +64,6 @@ func register(set Setting) {
 	}
 
 	values[set.name] = set // Store the setting in the values map
-}
-
-func Values() iter.Seq[Setting] {
-	if values == nil {
-		panic("match/scenario: Values called before scenario settings are initialized")
-	}
-
-	return maps.Values(values)
 }
 
 type Setting struct {

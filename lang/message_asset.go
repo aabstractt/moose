@@ -15,6 +15,23 @@ import (
 var (
 	Prefix = newMessageAsset("defaults.prefix")
 
+	BooleanTrueAsState  = newMessageAsset("defaults.boolean.true_as_state")
+	BooleanFalseAsState = newMessageAsset("defaults.boolean.false_as_state")
+
+	SetupMainMenuTitle                    = newMessageAsset("setup.main_menu.title")
+	SetupMainPracticeToggleDisplayName    = newMessageAsset("setup.main_menu.practice_toggle.display_name")
+	SetupMainPracticeToggleDescription    = newMessageAsset("setup.main_menu.practice_toggle.description")
+	SetupMainScenariosDisplayName         = newMessageAsset("setup.main_menu.scenarios.display_name")
+	SetupMainScenariosDescription         = newMessageAsset("setup.main_menu.scenarios.description", "values")
+	SetupMainBorderOptionsDisplayName     = newMessageAsset("setup.main_menu.border_options.display_name")
+	SetupMainBorderOptionsDescription     = newMessageAsset("setup.main_menu.border_options.description")
+	SetupMainModeDisplayName              = newMessageAsset("setup.main_menu.mode.display_name")
+	SetupMainModeDescription              = newMessageAsset("setup.main_menu.mode.description")
+	SetupMainAdditionalOptionsDisplayName = newMessageAsset("setup.main_menu.additional_options.display_name")
+	SetupMainAdditionalOptionsDescription = newMessageAsset("setup.main_menu.additional_options.description")
+	SetupMainTeamSizeDisplayName          = newMessageAsset("setup.main_menu.team_size.display_name")
+	SetupMainTeamSizeDescription          = newMessageAsset("setup.main_menu.team_size.description")
+
 	MatchTimerSet          = newMessageAsset("match.timer_set", "countdown")
 	MatchTimerSetBroadcast = newMessageAsset("match.timer_set_broadcast", "countdown")
 
@@ -358,6 +375,14 @@ func NiceGameTime(dur time.Duration) string {
 		return fmt.Sprintf("%02d:%02d:%02d", minutes/60, minutes%60, int(seconds))
 	} else {
 		return fmt.Sprintf("%02d:%02d", minutes, int(seconds))
+	}
+}
+
+func NiceState(b bool) string {
+	if b {
+		return BooleanTrueAsState.Build()
+	} else {
+		return BooleanFalseAsState.Build()
 	}
 }
 

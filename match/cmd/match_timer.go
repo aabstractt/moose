@@ -10,8 +10,8 @@ import (
 )
 
 type MatchTimer struct {
-	CMD       cmd.SubCommand `cmd:"timer"`
-	Countdown int            `cmd:"Countdown"`
+	cmd.SubCommand `cmd:"timer"`
+	Countdown      int `cmd:"countdown"`
 }
 
 func (cmd MatchTimer) Run(_ cmd.Source, output *cmd.Output, _ *world.Tx) {
@@ -20,7 +20,7 @@ func (cmd MatchTimer) Run(_ cmd.Source, output *cmd.Output, _ *world.Tx) {
 	} else if m.Started() {
 		output.Error("The match has already started, you cannot change the timer.")
 	} else if cmd.Countdown < 1 {
-		output.Error("The Countdown must be at least 1 second.")
+		output.Error("The countdown must be at least 1 second.")
 	} else if _, err := chat.Global.WriteString(lang.MatchTimerSetBroadcast.Build(lang.SecondsToRoundedTime(cmd.Countdown))); err != nil {
 		output.Error("Failed to broadcast the match timer: " + err.Error())
 	} else {

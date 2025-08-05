@@ -76,7 +76,7 @@ func (t *Tracker) ApplyMatchAttributes(newTx *world.Tx, pos mgl64.Vec3) error {
 	t.h.ExecWorld(func(oldTxt *world.Tx, e world.Entity) {
 		p, ok := e.(*player.Player)
 		if !ok || p == nil {
-			panic("match/properties: StartScatter called on an Entity that is not a player.Player")
+			panic("participant/tracker: ApplyMatchAttributes called on a oldTx that does not contain a player.Player")
 		}
 
 		for _, eff := range p.Effects() {
@@ -96,7 +96,7 @@ func (t *Tracker) ApplyMatchAttributes(newTx *world.Tx, pos mgl64.Vec3) error {
 		oldTxt.RemoveEntity(p) // Remove the player from his old world
 
 		if p, ok := newTx.AddEntity(t.h).(*player.Player); !ok {
-			panic("match/properties: StartScatter called on an Entity that is not a player.Player")
+			panic("participant/tracker: ApplyMatchAttributes called on a newTx that does not contain a player.Player")
 		} else {
 			t.SetPlaying(true) // Set the player as playing in the match
 			p.Teleport(pos)

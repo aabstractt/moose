@@ -130,6 +130,17 @@ func startScatter(prop *match.Properties) error {
 		return errors.New("match/properties: ApplyMatchAttributes broadcast failed: " + err.Error())
 	} else {
 		moose.PracticeWorld.Exec(func(tx *world.Tx) {
+			prac := prop.Practice()
+			if prac == nil {
+				panic("match/properties: practice is nil, cannot toggle practice mode")
+			}
+
+			// Disable practice mode if it is enabled, so we can scatter players.
+			// This is to prevent players re-joining the practice world
+			if prac.Enabled() {
+				prac.ToggleEnabled()
+			}
+
 			for ent := range tx.Players() {
 				if p, ok := ent.(*player.Player); !ok {
 					panic("match/properties: trying to scatter a non-player entity")
@@ -143,11 +154,12 @@ func startScatter(prop *match.Properties) error {
 					panic("match/properties: trying to scatter a player that is already playing")
 				} else {
 					part.TogglePractice()
-					prop.Practice().Submit(p, tx)
+
+					prac.Submit(p, tx)
 				}
 			}
 		})
-		
+
 		prop.MarkScattering()
 		moose.MatchWorld = w
 

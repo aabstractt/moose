@@ -1,4 +1,8 @@
 defaults:
+  boolean:
+    true_as_state: "&aEnabled"
+    false_as_state: "&cDisabled"
+
   no_clean_prefix: "&c[No Clean]"
   practice_prefix: "&4&lPractice &8»&r"
   prefix: "&4&lWarfineUHC &8&l»&r"
@@ -82,3 +86,72 @@ board:
       - "    &g<second_scenario>"
       - "    &g<third_scenario>"
     more_than_expected: "&e│&r &7and &f<exceeded_count>&7 more..."
+
+
+setup:
+  main_menu:
+    title: "&4&lWarfineUHC Setup"
+
+    practice_toggle:
+      display_name: "&ePractice Mode"
+      description:
+        - "&fEnable or disable the practice mode."
+        - "&fWhen enabled, players can join the practice arena."
+        - "&fWhen disabled, players will be teleported out of the arena."
+        - "&f"
+        - "&fCurrent: <state>"
+        - "&d"
+        - "&eClick to toggle"
+    scenarios:
+      display_name: "&eScenarios"
+      description:
+        - "&fManage the scenarios for the match."
+        - "<values>"
+        - "&d"
+        - "&eClick to open"
+    border_options:
+      display_name: "&eBorder Options"
+      description:
+        - "&fManage the border options for the match."
+        - "&fYou can set the initial size, the time of the first shrink,"
+        - "&fthe interval between shrinks and the amount of shrinks."
+        - "&f"
+        - "&fInitial Size: &c<initial_size>"
+        - "&fFirst Shrink: &c<first_shrink_at>"
+        - "&fShrink Interval: &c<shrink_interval>"
+        - "&d"
+        - "&eClick to open"
+    mode:
+      display_name: "&eGame Mode"
+      description:
+        - "&fSet the game mode for the match."
+        - "&fYou can choose between Run, Red vs Blue"
+        - "&for Classic."
+        - "&f"
+        - "&fCurrent: &c<value>"
+        - "&d"
+        - "&eClick to change"
+    additional_options:
+      display_name: "&eAdditional Options"
+      description:
+        - "&fManage the additional options for the match."
+        - "&fYou can set the time when the pvp will be enabled,"
+        - "&fthe time of the final heal, if the nether is enabled"
+        - "&for if the fire damage is enabled before the pvp."
+        - "&f"
+        - "&fPvP Enabled At: &c<pvp_time>"
+        - "&fFinal Heal At: &c<heal_time>"
+        - "&fNether Enabled: &c<nether_enabled>"
+        - "&fShears Rate: &c<shears_rate>"
+        - "&fApple Rate: &c<apple_rate>"
+        - "&d"
+        - "&eClick to open"
+    team_size:
+      display_name: "&eTeam Size"
+      description:
+        - "&fSet the team size for the match."
+        - "&fYou can choose between FFA, To2, To3, To4 and To5."
+        - "&f"
+        - "&fCurrent: &c<value>"
+        - "&d"
+        - "&eClick to change"
