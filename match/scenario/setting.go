@@ -30,11 +30,11 @@ func MenuDescription() string {
 			continue
 		}
 
-		desc = append(desc, "&r&7- &f" + set.name)
+		desc = append(desc, "&r&8- &u"+set.name)
 	}
 
 	if len(desc) == 0 {
-		desc = append(desc, "&r&7- &fNo scenarios enabled")
+		desc = append(desc, "&r&8- &uNo scenarios enabled")
 	}
 
 	return lang.Colour(strings.Join(desc, "\n"))

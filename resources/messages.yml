@@ -4,6 +4,7 @@ defaults:
     false_as_state: "&cDisabled"
 
   no_clean_prefix: "&c[No Clean]"
+  dnd_prefix: "&4[Do Not Disturb]"
   practice_prefix: "&4&lPractice &8»&r"
   prefix: "&4&lWarfineUHC &8&l»&r"
 
@@ -41,9 +42,9 @@ practice:
 
 scenario:
   no_clean:
-    victim_under_protection: "<!defaults.no_clean_prefix> &cYou cannot attack &f<player>&c while they are under clean protection!"
-    loss_protection: "<!defaults.no_clean_prefix> &cYou have lost your clean protection!"
-    given_protection: "<!defaults.no_clean_prefix> &aYou have been given clean protection for &e20 seconds&f!"
+    victim_under_protection: "<!defaults.no_clean_prefix>&f <player> has an invincibility timer!"
+    loss_protection: "<!defaults.no_clean_prefix>&a You are no longer invincible"
+    given_protection: "&a[No Clean] You have a 20 second invincibility timer!"
 
     display_name: "&cNo Clean"
     description:
@@ -52,12 +53,20 @@ scenario:
       - "&fDuring this time, you will not take"
       - "&fdamage from other players and"
       - "&fthe fire damage will be removed from you."
+  do_not_disturb:
+    success_linked: "<!defaults.dnd_prefix> &aYou are now linked to &c<player>"
+    victim_cannot_be_attacked: "<!defaults.dnd_prefix>&c You cannot hit <player>&c while they are linked to another player!"
+    cannot_attack: "<!defaults.dnd_prefix>&c You cannot hit <player>&c while they are linked to other player!"
+    expired: "<!defaults.dnd_prefix> &cYou are no longer linked to &f<player>&c!"
+
+    display_name: "&cDo Not Disturb"
+    description:
+      - "&fWhen this scenario is enabled, you will not"
+      - "&freceive any messages from other players."
+      - "&fYou will also not be able to send messages to them."
+      - "&fThis is useful when you want to focus on the game."
 
 board:
-  player_ping:
-    - "&e│&r &fPing: &c<ping>ms"
-    - "&o"
-
   practice_online_counter: "&e│&r &fPlayers: &c<practice_count> &7(<online_count>)"
   practice_kills: "&e│&r &fKills: &c<amount> &7(<kdr>)"
 
@@ -76,7 +85,8 @@ board:
   scattering_countdown: "&e│&r &fScattering in: &c<remaining>"
   scattered_players: '&e│&f Players: &c<count>/<max_count> &7(&e<online_count>&7)'
 
-  clean_protection: "&e│&r &cNoClean: &f<remaining>s"
+  clean_protection: "&e│&r &cNoClean: &f<remaining>"
+  do_not_disturb: "&e│&f Do Not Disturb: &c<remaining>"
 
   scenarios:
     content:
@@ -89,69 +99,179 @@ board:
 
 
 setup:
+  additional_options:
+    500x500_random:
+      display_name: "&r&e500x500 random"
+      description:
+        - "&r&fWhen border is enabled, players outside the border,"
+        - "&r&fwill be randomly teleported inside the 500x500."
+        - "&f"
+        - "&r&fCurrent: <state>"
+        - "&d"
+        - "&r&eClick to toggle"
+    do_not_disturb:
+      display_name: "&r&eDo Not Disturb"
+      description:
+        - "&r&fWhen this option is enabled, upon reaching the 100x100 border,"
+        - "&r&fthe Do Not Disturb scenario will be automatically activated,"
+        - "&r&funtil the end of the match."
+        - "&f"
+        - "&r&fCurrent: <state>"
+        - "&d"
+        - "&r&eClick to toggle"
+    match_post:
+      display_name: "&r&eMatch Post"
+      description:
+        - "&r&fPost the UHC on Discord. To do this,"
+        - "&r&fthe UHC must already be fully configured."
+        - "&f"
+        - "&r&fCurrent: <state>"
+        - "&d"
+        - "&r&eClick to toggle"
+    grace_period_duration:
+      display_name: "&r&eGrace Period Duration"
+      description:
+        - "&r&fSet the grace period duration for the match."
+        - "&r&fThis is the time when players cannot attack each other."
+        - "&f"
+        - "&r&fCurrent: &c<current>"
+        - "&d"
+        - "&r&eClick to change"
+    final_heal:
+      display_name: "&r&eFinal Heal"
+      description:
+        - "&r&fSet the time when the final heal will be applied."
+        - "&r&fThis would cause all players regenerate their health to the maximum."
+        - "&f"
+        - "&r&fCurrent: &c<current>"
+        - "&d"
+        - "&r&eClick to change"
+    safe_loot:
+      display_name: "&r&eSafe Loot"
+      description:
+        - "&r&fWhen reaching the 100x100 border, this option will be activated,"
+        - "&r&fregardless of whether the scenario is active or not."
+        - "&r&c&lNOTE: &r&eThis option can only be enabled when the &aTimeBomb&e scenario,"
+        - "&eis enabled and when the &aSafeLoot&e scenario is disabled."
+        - "&f"
+        - "&r&fCurrent: <state>"
+        - "&d"
+        - "&r&eClick to change"
+    initial_food:
+      display_name: "&r&eInitial Food"
+      description:
+        - "&r&fSet the initial food amount for the match."
+        - "&f"
+        - "&r&fCurrent: &c<current>"
+        - "&d"
+        - "&r&eClick to change"
+    opening_at:
+      display_name: "&r&eOpening At"
+      description:
+        - "&r&fSet the time when the server will remove the whitelist to give access to all players."
+        - "&f"
+        - "&r&fCurrent: &c<current>"
+        - "&d"
+        - "&r&eClick to change"
+    fire_less_before_pvp:
+      display_name: "&r&eFireless Before PvP"
+      description:
+        - "&r&fThis option will activate Fireless before PvP and will desactivate it upon arrival,"
+        - "&r&fprovided that the Fireless scenario isnt active."
+        - "&f"
+        - "&r&fCurrent: <state>"
+        - "&d"
+        - "&r&eClick to change"
+    apple_rate:
+      display_name: "&r&eApple Rate"
+      description:
+        - "&r&fSet the rate at which apples will fall from trees when they, are broken with any object other than scissors."
+        - "&r&fare broken with any object other than scissors."
+        - "&f"
+        - "&r&fCurrent: &c<current>"
+        - "&d"
+        - "&r&eClick to change"
+    shears_rate:
+      display_name: "&r&eShears Rate"
+      description:
+        - "&r&fSet the rate at which apples will fall from trees when they are broken with scissors."
+        - "&f"
+        - "&r&fCurrent: &c<current>"
+        - "&d"
+        - "&r&eClick to change"
+    nether:
+      display_name: "&r&eNether"
+      description:
+        - "&r&fSelect if the Nether will be active for the match."
+        - "&f"
+        - "&r&fCurrent: <state>"
+        - "&d"
+        - "&r&eClick to change"
+
   main_menu:
     title: "&4&lWarfineUHC Setup"
 
     practice_toggle:
-      display_name: "&ePractice Mode"
+      display_name: "&r&ePractice Mode"
       description:
-        - "&fEnable or disable the practice mode."
-        - "&fWhen enabled, players can join the practice arena."
-        - "&fWhen disabled, players will be teleported out of the arena."
+        - "&r&fEnable or disable the practice mode."
+        - "&r&fWhen enabled, players can join the practice arena."
+        - "&r&fWhen disabled, players will be teleported out of the arena."
         - "&f"
-        - "&fCurrent: <state>"
+        - "&r&fCurrent: <state>"
         - "&d"
-        - "&eClick to toggle"
+        - "&r&eClick to toggle"
     scenarios:
-      display_name: "&eScenarios"
+      display_name: "&r&eScenarios"
       description:
-        - "&fManage the scenarios for the match."
+        - "&r&fManage the scenarios for the match."
+        - "&f"
         - "<values>"
         - "&d"
-        - "&eClick to open"
+        - "&r&eClick to open"
     border_options:
-      display_name: "&eBorder Options"
+      display_name: "&r&eBorder Options"
       description:
-        - "&fManage the border options for the match."
-        - "&fYou can set the initial size, the time of the first shrink,"
-        - "&fthe interval between shrinks and the amount of shrinks."
+        - "&r&fManage the border options for the match."
+        - "&r&fYou can set the initial size, the time of the first shrink,"
+        - "&r&fthe interval between shrinks and the amount of shrinks."
         - "&f"
-        - "&fInitial Size: &c<initial_size>"
-        - "&fFirst Shrink: &c<first_shrink_at>"
-        - "&fShrink Interval: &c<shrink_interval>"
+        - "&r&fInitial Size: &c<initial_size>"
+        - "&r&fFirst Shrink: &c<first_shrink_at>"
+        - "&r&fShrink Interval: &c<shrink_interval>"
         - "&d"
-        - "&eClick to open"
+        - "&r&eClick to open"
     mode:
-      display_name: "&eGame Mode"
+      display_name: "&r&eGame Mode"
       description:
-        - "&fSet the game mode for the match."
-        - "&fYou can choose between Run, Red vs Blue"
-        - "&for Classic."
+        - "&r&fSet the game mode for the match."
+        - "&r&fYou can choose between Run, Red vs Blue"
+        - "&r&for Classic."
         - "&f"
-        - "&fCurrent: &c<value>"
+        - "&r&fCurrent: &c<current>"
         - "&d"
-        - "&eClick to change"
+        - "&r&eClick to change"
     additional_options:
-      display_name: "&eAdditional Options"
+      display_name: "&r&eAdditional Options"
       description:
-        - "&fManage the additional options for the match."
-        - "&fYou can set the time when the pvp will be enabled,"
-        - "&fthe time of the final heal, if the nether is enabled"
-        - "&for if the fire damage is enabled before the pvp."
-        - "&f"
-        - "&fPvP Enabled At: &c<pvp_time>"
-        - "&fFinal Heal At: &c<heal_time>"
-        - "&fNether Enabled: &c<nether_enabled>"
-        - "&fShears Rate: &c<shears_rate>"
-        - "&fApple Rate: &c<apple_rate>"
+        - "&r&fManage the additional options for the match."
+        - "&r&fYou can set the time when the pvp will be enabled,"
+        - "&r&fthe time of the final heal, if the nether is enabled"
+        - "&r&for if the fire damage is enabled before the pvp."
+        - "&r&f"
+        - "&r&fPvP Enabled At: &c<pvp_at>"
+        - "&r&fFinal Heal At: &c<heal_at>"
+        - "&r&fNether Enabled: &c<nether_state>"
+        - "&r&fShears Rate: &c<shears_rate>%"
+        - "&r&fApple Rate: &c<apple_rate>%"
         - "&d"
-        - "&eClick to open"
+        - "&r&eClick to open"
     team_size:
-      display_name: "&eTeam Size"
+      display_name: "&r&eTeam Size"
       description:
-        - "&fSet the team size for the match."
-        - "&fYou can choose between FFA, To2, To3, To4 and To5."
+        - "&r&fSet the team size for the match."
+        - "&r&fYou can choose between FFA, To2, To3, To4 and To5."
         - "&f"
-        - "&fCurrent: &c<value>"
+        - "&r&fCurrent: &c<current>"
         - "&d"
-        - "&eClick to change"
+        - "&r&eClick to change"

@@ -73,6 +73,25 @@ func (nc *NoClean) HandleDeath(vic *player.Player, ctx *context.DeathContext) {
 		panic("scenario/no_clean: HandleRespawn called with nil practice in DeathContext")
 	}
 
+	victimParticipant := participant.ByXUID(vic.XUID())
+	if victimParticipant == nil {
+		panic("scenario/no_clean: HandleRespawn called with nil participant for victim in DeathContext")
+	}
+
+	victimParticipant.DoNotDisturbTrackable().Expire(vic, true)
+
+	killer := ctx.Killer()
+	if killer == nil || killer.XUID() == vic.XUID() {
+		return // If the killer is nil or the killer is the player themselves, do nothing.
+	}
+
+	killerParticipant := participant.ByXUID(killer.XUID())
+	if killerParticipant == nil {
+		panic("scenario/no_clean: HandleRespawn called with nil participant for killer in DeathContext")
+	}
+
+	killerParticipant.DoNotDisturbTrackable().Expire(killer, true)
+
 	// Check if the no-clean setting is val in the practice mode.
 	var enabled bool
 	if vic.Tx().World() == moose.PracticeWorld {
@@ -85,18 +104,8 @@ func (nc *NoClean) HandleDeath(vic *player.Player, ctx *context.DeathContext) {
 		return // If no-clean is not val, do nothing.
 	}
 
-	killer := ctx.Killer()
-	if killer == nil || killer.XUID() == vic.XUID() {
-		return // If the killer is nil or the killer is the player themselves, do nothing.
-	}
-
-	part := participant.ByXUID(killer.XUID())
-	if part == nil {
-		panic("scenario/no_clean: HandleRespawn called with nil participant for killer in DeathContext")
-	}
-
 	killer.Message(lang.ScenarioNoCleanGivenProtection.Build())
-	part.CleanProtectionTrackable().Start()
+	killerParticipant.CleanProtectionTrackable().Start()
 }
 
 func Inject() {

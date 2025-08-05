@@ -68,7 +68,7 @@ func (dnd *DoNotDisturb) HandleAttackEntity(attacker *player.Player, ctx *contex
 	}
 
 	// If both attacker and victim do not have a target set, start the Do Not Disturb effect for both.
-	if attackerTargetXUID == "" && victimTargetXUID == "" {
+	if (attackerTargetXUID == "" && victimTargetXUID == "") || (!victimDndTracker.Running() && !attackerDndTracker.Running()) {
 		victim.Message(lang.ScenarioDoNotDisturbSuccessLinked.Build(attacker.Name()))
 		attacker.Message(lang.ScenarioDoNotDisturbSuccessLinked.Build(victim.Name()))
 

@@ -15,6 +15,40 @@ import (
 	"time"
 )
 
+var (
+	current *Properties
+	once    sync.Once
+)
+
+func Current() *Properties {
+	once.Do(func() {
+		current = &Properties{
+			playersAlive: atomic.NewInt32(0),
+			teamsAlive:   atomic.NewInt32(0),
+
+			shearsRate: atomic.NewFloat64(2.0),
+			appleRate:  atomic.NewFloat64(2.0),
+
+			firelessBeforePvP:   atomic.NewBool(false),
+			safeLootAtThreshold: atomic.NewBool(false),
+			dndAtThreshold:      atomic.NewBool(false),
+			announced:           atomic.NewBool(false),
+
+			scattering: atomic.NewBool(false),
+			pvp:        atomic.NewBool(false),
+			healed:     atomic.NewBool(false),
+
+			prac:        newPractice(),
+			tz:          atomic.NewUint32(uint32(team.SizeFFA)),
+			initialFood: atomic.NewUint32(32),
+
+			b: newBorder(),
+		}
+	})
+
+	return current
+}
+
 // A bit of explication about how the teams will work if the players hasn't been assigned to a team yet:
 // - The participant can create their own team, which will be assigned to them.
 // - The participant can join an existing team, which will be assigned to them.
@@ -44,8 +78,7 @@ type Properties struct {
 
 	announced *atomic.Bool // Whether the match has been announces on discord, used to prevent multiple announcements
 
-	openingAt time.Time
-
+	openingAt    time.Time
 	scatteringAt time.Time    // The time when the match scattering will occur, used to determine when players are scattered in the match area
 	scattering   *atomic.Bool // Whether the match scattering is in progress, used to determine if players are being scattered
 
@@ -225,7 +258,7 @@ func (prop *Properties) Announce() error {
 		return errors.New("match/properties: Announce called on a Properties without 'announced' initialized")
 	} else if prop.announced.Load() {
 		return ErrAlreadyAnnounced
-	} else if _, err := chat.Global.WriteString(lang.SetupAdditionalOption500x500BroadcastToggle.Build(lang.NiceState(true))); err != nil {
+	} else if _, err := chat.Global.WriteString(lang.SetupAdditionalOptionMatchPostBroadcastToggle.Build(lang.NiceState(true))); err != nil {
 		return errors.New("match/properties: Announce broadcast failed: " + err.Error())
 	} else {
 		prop.announced.Store(true) // Set announced to true, indicating the match has been announced
@@ -281,10 +314,6 @@ func (prop *Properties) MarkScattering() {
 
 // PvPAt returns the time when PvP will be enabled in the match.
 func (prop *Properties) PvPAt() time.Duration {
-	if prop.pvpAt <= time.Second {
-		panic("match/properties: PvPAt called on a Properties without 'pvpAt' initialized")
-	}
-
 	return prop.pvpAt
 }
 
@@ -308,10 +337,6 @@ func (prop *Properties) PvP() bool {
 
 // HealAt returns the time when players will be healed in the match.
 func (prop *Properties) HealAt() time.Duration {
-	if prop.healAt <= time.Second {
-		panic("match/properties: HealAt called on a Properties without 'healAt' initialized")
-	}
-
 	return prop.healAt
 }
 
@@ -512,29 +537,4 @@ func (prop *Properties) Heal(tx *world.Tx) error {
 	}
 
 	return nil
-}
-
-var (
-	current *Properties
-	once    sync.Once
-)
-
-func Current() *Properties {
-	once.Do(func() {
-		current = &Properties{
-			playersAlive: atomic.NewInt32(0),
-			teamsAlive:   atomic.NewInt32(0),
-
-			scattering: atomic.NewBool(false),
-			pvp:        atomic.NewBool(false),
-			healed:     atomic.NewBool(false),
-
-			prac: newPractice(),
-			tz:   atomic.NewUint32(uint32(team.SizeFFA)),
-
-			b: newBorder(),
-		}
-	})
-
-	return current
 }

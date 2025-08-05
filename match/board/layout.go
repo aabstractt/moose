@@ -23,8 +23,8 @@ func cleanProtectionLines(index int, str string, track *participant.Tracker) []s
 		lines = append(lines, lang.BoardCleanProtection.Build(lang.FormatCountdown(cleanRemaining)))
 	} else if dndRemaining >= 100*time.Millisecond && str == "do-not-disturb" {
 		lines = append(lines, lang.BoardDoNotDisturb.Build(lang.FormatCountdown(dndRemaining)))
-	} else if dndRemaining >= 100*time.Millisecond && cleanRemaining >= 100*time.Millisecond && str == "empty-protection" {
-		lines = append(lines, lang.EmptyBoardLine(index))
+	} else if str == "empty-protection" && (dndRemaining >= 100*time.Millisecond || cleanRemaining >= 100*time.Millisecond) {
+		lines = append(lines, lang.EmptyBoardLine(index)) // If both protections are active, just return the empty protection line
 	}
 
 	return lines

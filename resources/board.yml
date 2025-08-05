@@ -1,11 +1,12 @@
 title: '&c&lWarfine&r&6 - &fUHC'
 waiting:
-  - 'ping'
+  - 'date'
+  - ''
   - 'game-type'
   - 'online-counter'
   - 'scattering-in'
   - 'scenarios'
-  - '&u'
+  - ''
   - '  &7warfine.net   '
 
 practice:

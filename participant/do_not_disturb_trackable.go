@@ -1,6 +1,8 @@
 package participant
 
 import (
+	"github.com/aabstractt/moose/lang"
+	"github.com/df-mc/dragonfly/server/player"
 	"time"
 )
 
@@ -29,6 +31,24 @@ func (dnd *DoNotDisturbTrackable) Start(targetXUID string) {
 func (dnd *DoNotDisturbTrackable) Stop() {
 	dnd.expiresAt = time.Time{} // Reset the expiresAt to zero time when do-not-disturb is stopped.
 	dnd.targetXUID = ""         // Clear the targetXUID when do-not-disturb is stopped.
+}
+
+func (dnd *DoNotDisturbTrackable) Expire(p *player.Player, force bool) {
+	if dnd.expiresAt.IsZero() || dnd.targetXUID == "" {
+		return
+	}
+
+	if dnd.expiresAt.After(time.Now()) && !force {
+		return
+	}
+
+	target := ByXUID(dnd.targetXUID)
+	if target == nil {
+		return
+	}
+
+	p.Message(lang.ScenarioDoNotDisturbExpired.Build(target.name))
+	dnd.Stop()
 }
 
 func (dnd *DoNotDisturbTrackable) Remaining() time.Duration {

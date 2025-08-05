@@ -130,22 +130,22 @@ func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
 		return count
 	}
 
-	var counter int
+	ResetAttributes(p)
+
+	// Remove the player from the old world using the old transaction provided by
+	// the command handler, so we can teleport them to the new world.
+	oldTxt.RemoveEntity(p)
+
 	// Count the online players from the old transaction if the destination is the spawn world,
 	// this is because the old transaction is from the practice world,
 	// and we want to count the players in the practice world.
 	// Also, we need do this before the new transaction gets executed,
 	// because when the new is executed, the old is already closed,
 	// and we can't count the players in the old transaction.
+	var counter int
 	if dest == moose.SpawnWorld {
 		counter = countWorldPlayers(oldTxt)
 	}
-
-	ResetAttributes(p)
-
-	// Remove the player from the old world using the old transaction provided by
-	// the command handler, so we can teleport them to the new world.
-	oldTxt.RemoveEntity(p)
 
 	// The world going to queue a new transaction to add the player to the new world.
 	// This is done to ensure the player is added to the new world after the old world

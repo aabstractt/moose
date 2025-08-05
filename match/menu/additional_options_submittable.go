@@ -17,22 +17,23 @@ var (
 	random500x500Slot       = 11
 	doNotDisturbSlot        = 13
 	matchPostSlot           = 15
-	gracePeriodDurationSlot = 17
-	finalHealSlot           = 18
-	safeLootSlot            = 20
-	initialFoodSlot         = 22
-	openingAtSlot           = 23
-	idkButSoonSlot          = 29
-	fireLessBeforePvpSlot   = 36
-	appleRateSlot           = 37
-	shearsRateSlot          = 39
-	netherSlot              = 40
+	gracePeriodDurationSlot = 19
+	finalHealSlot           = 20
+	safeLootSlot            = 22
+	initialFoodSlot         = 24
+	openingAtSlot           = 25
+	idkButSoonSlot          = 31
+	fireLessBeforePvpSlot   = 38
+	appleRateSlot           = 39
+	shearsRateSlot          = 41
+	netherSlot              = 42
 )
 
 type additionalOptionsSubmittable struct{ inv.Submittable }
 
 func buildAdditional(prop *match.Properties) inv.Menu {
-	var stacks []item.Stack
+	var stacks = make([]item.Stack, 54)
+
 	stacks[random500x500Slot] = item.NewStack(block.Grass{}, 1).
 		WithCustomName(lang.SetupAdditionalOption500x500DisplayName.Build()).
 		WithLore(lang.SetupAdditionalOption500x500Description.BuildMany(lang.NiceState(prop.Border().ShouldRandomizeTeleportAtThreshold()))...)
@@ -102,7 +103,7 @@ func (additionalOptionsSubmittable) Submit(p *player.Player, slot int, it item.S
 		// TODO: Handle the final heal change
 		p.Message(text.Red + "This feature is not implemented yet.")
 	} else if slot == safeLootSlot {
-		_, _ = chat.Global.WriteString(lang.SetupAdditionalOption500x500BroadcastToggle.Build(lang.NiceState(prop.ToggleSafeLootAtThreshold())))
+		_, _ = chat.Global.WriteString(lang.SetupAdditionalOptionSafeLootBroadcastToggle.Build(lang.NiceState(prop.ToggleSafeLootAtThreshold())))
 	} else if slot == initialFoodSlot {
 		// TODO: Handle the initial food change
 		p.Message(text.Red + "This feature is not implemented yet.")

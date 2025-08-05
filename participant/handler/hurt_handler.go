@@ -21,23 +21,11 @@ func (hurtHandler) HandleHurt(p *player.Player, ctx *context.HurtContext) {
 		return
 	}
 
-	part := participant.ByXUID(p.XUID())
-	if part == nil {
+	if part := participant.ByXUID(p.XUID()); part == nil {
 		panic("participant/handler/hurt_handler: HandleHurt called on a player without a participant")
-	}
-
-	if part.Practice() {
-		return
-	}
-
-	m := match.Current()
-	if m == nil {
+	} else if m := match.Current(); m == nil {
 		panic("participant/handler/hurt_handler: HandleHurt called with nil match in HurtContext")
+	} else if !m.PvP() && !part.Practice() {
+		ctx.Cancel()
 	}
-
-	if m.PvP() {
-		return
-	}
-
-	ctx.Cancel()
 }

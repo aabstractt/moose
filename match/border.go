@@ -8,8 +8,9 @@ import (
 )
 
 type Border struct {
-	firstShrinkAt time.Duration
-	nextShrinkAt  time.Time
+	firstShrinkAt  time.Duration
+	shrinkInterval time.Duration
+	nextShrinkAt   time.Time
 
 	initialSize *atomic.Uint32
 	currentSize *atomic.Uint32
@@ -62,6 +63,20 @@ func (b *Border) SetFirstShrinkAt(d time.Duration) {
 	}
 
 	b.firstShrinkAt = d
+}
+
+// ShrinkInterval returns the match time interval between border shrinks.
+func (b *Border) ShrinkInterval() time.Duration {
+	return b.shrinkInterval
+}
+
+// SetShrinkInterval sets the match time interval between border shrinks.
+func (b *Border) SetShrinkInterval(d time.Duration) {
+	if d < 0 {
+		panic("match/border: SetShrinkInterval called with negative duration")
+	}
+
+	b.shrinkInterval = d
 }
 
 // NextShrinkAt returns the match time when the next border shrink will occur.

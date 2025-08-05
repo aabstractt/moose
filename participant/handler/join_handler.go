@@ -59,6 +59,8 @@ func (h joinHandler) HandleJoin(p *player.Player) {
 				return
 			}
 
+			t.DoNotDisturbTrackable().Expire(p, false)
+
 			b := scoreboard.New(h.boardTitle)
 			b.RemovePadding()
 
@@ -101,6 +103,7 @@ func Inject(conf board.LayoutConfig) {
 		peex.NormalPriority,
 	)
 
+	peexPlayer.FoodLossRegistry().Store(foodLossHandler{}, peex.NormalPriority)
 	peexPlayer.RespawnRegistry().Store(respawnHandler{}, peex.NormalPriority)
 	peexPlayer.DeathRegistry().Store(deathHandler{}, peex.NormalPriority)
 	peexPlayer.QuitRegistry().Store(quitHandler{}, peex.NormalPriority)

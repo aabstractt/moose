@@ -12,6 +12,7 @@ import (
 	"github.com/aabstractt/moose/participant"
 	phandler "github.com/aabstractt/moose/participant/handler"
 	tcmd "github.com/aabstractt/moose/team/cmd"
+	"github.com/bedrock-gophers/intercept/intercept"
 	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/chat"
@@ -31,8 +32,11 @@ func main() {
 		panic(err)
 	}
 
+	conf.Listeners = intercept.WrapListeners(conf.Listeners)
+
 	moose.Srv = conf.New()
 	moose.Srv.CloseOnProgramEnd()
+	intercept.Start(moose.Srv)
 
 	moose.Srv.Listen()
 

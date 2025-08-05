@@ -9,7 +9,7 @@ import (
 )
 
 type MatchSetup struct {
-	cmd.SubCommand `cmd:"setup"`
+	ARG cmd.SubCommand `cmd:"setup"`
 }
 
 func (cmd MatchSetup) Run(src cmd.Source, output *cmd.Output, _ *world.Tx) {

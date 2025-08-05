@@ -27,12 +27,13 @@ type MainSubmittable struct{ inv.Submittable }
 func ShowMainMenu(p *player.Player) {
 	buildAndShowMainMenu(
 		p,
+		match.Current(),
 		inv.NewMenu(MainSubmittable{}, lang.SetupMainMenuTitle.Build(), inv.ContainerChest{DoubleChest: true}),
 		true,
 	)
 }
 
-func buildAndShowMainMenu(p *player.Player, m inv.Menu, send bool) {
+func buildAndShowMainMenu(p *player.Player, prop *match.Properties, m inv.Menu, send bool) {
 	var stacks = make([]item.Stack, 54)
 
 	// Scenarios
@@ -43,7 +44,11 @@ func buildAndShowMainMenu(p *player.Player, m inv.Menu, send bool) {
 	// Border Options
 	stacks[mainBorderOptionsSlot] = item.NewStack(block.Bedrock{}, 1).
 		WithCustomName(lang.SetupMainBorderOptionsDisplayName.Build()).
-		WithLore(lang.SetupMainBorderOptionsDescription.BuildMany()...)
+		WithLore(lang.SetupMainBorderOptionsDescription.BuildMany(
+			prop.Border().InitialSize(),
+			lang.NiceBorderTime(prop.Border().FirstShrinkAt()),
+			lang.NiceBorderTime(prop.Border().ShrinkInterval()),
+		)...)
 
 	stacks[mainPracticeToggleSlot] = item.NewStack(item.Sword{Tier: item.ToolTierDiamond}, 1).
 		WithCustomName(lang.SetupMainPracticeToggleDisplayName.Build()).
@@ -51,11 +56,17 @@ func buildAndShowMainMenu(p *player.Player, m inv.Menu, send bool) {
 
 	stacks[mainModeSlot] = item.NewStack(item.Diamond{}, 1).
 		WithCustomName(lang.SetupMainModeDisplayName.Build()).
-		WithLore(lang.SetupMainModeDescription.BuildMany()...)
+		WithLore(lang.SetupMainModeDescription.BuildMany("Classic")...)
 
 	stacks[mainAdditionalOptionsSlot] = item.NewStack(block.EnchantingTable{}, 1).
 		WithCustomName(lang.SetupMainAdditionalOptionsDisplayName.Build()).
-		WithLore(lang.SetupMainAdditionalOptionsDescription.BuildMany()...)
+		WithLore(lang.SetupMainAdditionalOptionsDescription.BuildMany(
+			lang.NiceBorderTime(prop.PvPAt()),
+			lang.NiceBorderTime(prop.HealAt()),
+			lang.NiceState(false),
+			prop.ShearsRate(),
+			prop.AppleRate(),
+		)...)
 
 	stacks[mainTeamSizeSlot] = item.NewStack(item.Helmet{Tier: item.ArmourTierGold{}}, 1).
 		WithCustomName(lang.SetupMainTeamSizeDisplayName.Build()).
@@ -76,11 +87,12 @@ func (MainSubmittable) Submit(p *player.Player, slot int, _ item.Stack) {
 		panic("participant not found for player " + p.Name())
 	}
 
+	prop := match.Current()
 	if slot == mainPracticeToggleSlot {
 		match.Current().Practice().ToggleEnabled()
-		buildAndShowMainMenu(p, last_menu(part.Session()), false)
+		buildAndShowMainMenu(p, prop, last_menu(part.Session()), false)
 	} else if slot == mainAdditionalOptionsSlot {
-		inv.UpdateMenu(p, buildAdditional(match.Current()))
+		inv.UpdateMenu(p, buildAdditional(prop))
 	}
 }
 
