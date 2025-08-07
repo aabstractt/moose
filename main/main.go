@@ -3,6 +3,11 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log/slog"
+	"os"
+	"slices"
+	"time"
+
 	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
@@ -18,10 +23,6 @@ import (
 	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/pelletier/go-toml"
-	"log/slog"
-	"os"
-	"slices"
-	"time"
 )
 
 func main() {
@@ -133,6 +134,9 @@ func startScatter(prop *match.Properties) error {
 	} else if _, err := chat.Global.WriteString(lang.MatchScatteringBroadcastCountdownEnd.Build()); err != nil {
 		return errors.New("match/properties: ApplyMatchAttributes broadcast failed: " + err.Error())
 	} else {
+		prop.MarkScattering()
+		moose.MatchWorld = w
+
 		moose.PracticeWorld.Exec(func(tx *world.Tx) {
 			prac := prop.Practice()
 			if prac == nil {
@@ -150,22 +154,19 @@ func startScatter(prop *match.Properties) error {
 					panic("match/properties: trying to scatter a non-player entity")
 				} else if p == nil {
 					panic("match/properties: trying to scatter a player without participant initialized")
-				} else if part := participant.ByXUID(p.XUID()); part == nil {
+				} else if track := participant.ByXUID(p.XUID()); track == nil {
 					panic("match/properties: trying to scatter a player that is not a participant")
-				} else if part.Offline() {
+				} else if track.Offline() {
 					panic("match/properties: trying to scatter a player that is offline")
-				} else if part.Playing() || part.Died() {
+				} else if track.Playing() || track.Died() {
 					panic("match/properties: trying to scatter a player that is already playing")
 				} else {
-					part.TogglePractice()
+					track.TogglePractice()
 
-					prac.Submit(p, tx)
+					prac.Submit(p, track, tx)
 				}
 			}
 		})
-
-		prop.MarkScattering()
-		moose.MatchWorld = w
 
 		t := time.NewTicker(time.Millisecond * 750) // Ticker to search a participant to scatter every 750 milliseconds (0.75 seconds)
 		go func() {

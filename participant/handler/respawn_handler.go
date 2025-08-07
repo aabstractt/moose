@@ -10,6 +10,8 @@ import (
 type respawnHandler struct{}
 
 func (respawnHandler) HandleRespawn(p *player.Player, ctx *context.RespawnContext) {
+	ListenInput(p.XUID(), nil) // Unregister any chat listeners
+
 	part := participant.ByXUID(p.XUID())
 	if part == nil {
 		panic("participant/handler/death_handler: HandleRespawn called on a player without a participant")

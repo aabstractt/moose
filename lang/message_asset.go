@@ -61,11 +61,15 @@ var (
 
 	SetupAdditionalOptionGracePeriodDurationDisplayName      = newMessageAsset("setup.additional_options.grace_period_duration.display_name")
 	SetupAdditionalOptionGracePeriodDurationDescription      = newMessageAsset("setup.additional_options.grace_period_duration.description", "current")
+	SetupAdditionalOptionGracePeriodDurationPrompt           = newMessageAsset("setup.additional_options.grace_period_duration.prompt", "current")
+	SetupAdditionalOptionGracePeriodDurationPromptCancelled  = newMessageAsset("setup.additional_options.grace_period_duration.prompt_cancelled")
 	SetupAdditionalOptionGracePeriodDurationBroadcastChanged = newMessageAsset("setup.additional_options.grace_period_duration.broadcast_changed", "player", "value")
 
-	SetupAdditionalOptionFinalHealDisplayName      = newMessageAsset("setup.additional_options.final_heal.display_name")
-	SetupAdditionalOptionFinalHealDescription      = newMessageAsset("setup.additional_options.final_heal.description", "current")
-	SetupAdditionalOptionFinalHealBroadcastChanged = newMessageAsset("setup.additional_options.final_heal.broadcast_changed", "player", "value")
+	SetupAdditionalOptionFinalHealDisplayName             = newMessageAsset("setup.additional_options.final_heal.display_name")
+	SetupAdditionalOptionFinalHealDescription             = newMessageAsset("setup.additional_options.final_heal.description", "current")
+	SetupAdditionalOptionFinalHealDurationPrompt          = newMessageAsset("setup.additional_options.final_heal.duration_prompt", "current")
+	SetupAdditionalOptionFinalHealDurationPromptCancelled = newMessageAsset("setup.additional_options.final_heal.duration_prompt_cancelled")
+	SetupAdditionalOptionFinalHealBroadcastChanged        = newMessageAsset("setup.additional_options.final_heal.broadcast_changed", "player", "value")
 
 	SetupAdditionalOptionSafeLootDisplayName     = newMessageAsset("setup.additional_options.safe_loot.display_name")
 	SetupAdditionalOptionSafeLootDescription     = newMessageAsset("setup.additional_options.safe_loot.description", "state")
@@ -73,10 +77,14 @@ var (
 
 	SetupAdditionalOptionInitialFoodDisplayName      = newMessageAsset("setup.additional_options.initial_food.display_name")
 	SetupAdditionalOptionInitialFoodDescription      = newMessageAsset("setup.additional_options.initial_food.description", "current")
+	SetupAdditionalOptionInitialFoodPrompt           = newMessageAsset("setup.additional_options.initial_food.prompt", "current")
+	SetupAdditionalOptionInitialFoodPromptCancelled  = newMessageAsset("setup.additional_options.initial_food.prompt_cancelled")
 	SetupAdditionalOptionInitialFoodBroadcastChanged = newMessageAsset("setup.additional_options.initial_food.broadcast_changed", "player", "value")
 
 	SetupAdditionalOptionOpeningAtDisplayName      = newMessageAsset("setup.additional_options.opening_at.display_name")
 	SetupAdditionalOptionOpeningAtDescription      = newMessageAsset("setup.additional_options.opening_at.description", "current")
+	SetupAdditionalOptionOpeningAtPrompt           = newMessageAsset("setup.additional_options.opening_at.prompt", "current")
+	SetupAdditionalOptionOpeningAtPromptCancelled  = newMessageAsset("setup.additional_options.opening_at.prompt_cancelled")
 	SetupAdditionalOptionOpeningAtBroadcastChanged = newMessageAsset("setup.additional_options.opening_at.broadcast_changed", "player", "value")
 
 	SetupAdditionalOptionFireLessBeforePvpDisplayName     = newMessageAsset("setup.additional_options.fire_less_before_pvp.display_name")
@@ -85,10 +93,14 @@ var (
 
 	SetupAdditionalOptionAppleRateDisplayName      = newMessageAsset("setup.additional_options.apple_rate.display_name")
 	SetupAdditionalOptionAppleRateDescription      = newMessageAsset("setup.additional_options.apple_rate.description", "current")
+	SetupAdditionalOptionAppleRatePrompt           = newMessageAsset("setup.additional_options.apple_rate.prompt", "current")
+	SetupAdditionalOptionAppleRatePromptCancelled  = newMessageAsset("setup.additional_options.apple_rate.prompt_cancelled")
 	SetupAdditionalOptionAppleRateBroadcastChanged = newMessageAsset("setup.additional_options.apple_rate.broadcast_changed", "player", "value")
 
 	SetupAdditionalOptionShearsRateDisplayName      = newMessageAsset("setup.additional_options.shears_rate.display_name")
 	SetupAdditionalOptionShearsRateDescription      = newMessageAsset("setup.additional_options.shears_rate.description", "current")
+	SetupAdditionalOptionShearsRatePrompt           = newMessageAsset("setup.additional_options.shears_rate.prompt", "current")
+	SetupAdditionalOptionShearsRatePromptCancelled  = newMessageAsset("setup.additional_options.shears_rate.prompt_cancelled")
 	SetupAdditionalOptionShearsRateBroadcastChanged = newMessageAsset("setup.additional_options.shears_rate.broadcast_changed", "player", "value")
 
 	SetupAdditionalOptionNetherDisplayName     = newMessageAsset("setup.additional_options.nether.display_name")
@@ -419,6 +431,69 @@ func NiceGameTime(dur time.Duration) string {
 	} else {
 		return fmt.Sprintf("%02d:%02d", minutes, int(seconds))
 	}
+}
+
+// ParseDurationString parses a duration string like "2d3h5m" and returns the total milliseconds.
+// Returns -1 if the input is invalid or empty.
+func ParseDurationString(input string) time.Duration {
+	if input == "" {
+		return -1
+	}
+
+	var result time.Duration
+	var number strings.Builder
+
+	for _, c := range input {
+		if c >= '0' && c <= '9' {
+			number.WriteRune(c)
+		} else if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') {
+			numberString := number.String()
+			if numberString == "" {
+				continue
+			}
+
+			value, err := strconv.Atoi(numberString)
+			if err != nil {
+				return -1
+			}
+
+			result += convert(value, c)
+			number.Reset()
+		}
+	}
+
+	if result == 0 {
+		return -1
+	}
+	return result
+}
+
+// convert transforms a value and a unit character into milliseconds.
+// Supported units: y (year), M (month), d (day), h (hour), m (minute), s (second).
+func convert(value int, unit rune) time.Duration {
+	var multiplier time.Duration
+	switch unit {
+	case 'M':
+		multiplier = 30 * 24 * time.Hour / time.Millisecond
+	case 'd':
+		multiplier = 24 * time.Hour / time.Millisecond
+	case 'h':
+		multiplier = time.Hour / time.Millisecond
+	case 'm':
+		multiplier = time.Minute / time.Millisecond
+	case 's':
+		multiplier = time.Second / time.Millisecond
+	case 'y':
+		multiplier = 365 * 24 * time.Hour / time.Millisecond
+	default:
+		return -1
+	}
+
+	if value <= 0 {
+		return -1
+	}
+
+	return time.Duration(value) * multiplier
 }
 
 func NiceState(b bool) string {

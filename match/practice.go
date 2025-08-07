@@ -105,7 +105,7 @@ func (prac *Practice) ToggleEnabled() {
 // It also broadcasts a message to all players in the chat indicating the player's action.
 // It updates the player's attributes if they join the practice mode.
 // If the player leaves the practice mode, they will be teleported to the spawn world.
-func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
+func (prac *Practice) Submit(p *player.Player, track *participant.Tracker, oldTxt *world.Tx) {
 	var (
 		msgToBroadcast lang.MessageAsset
 		msgToSender    lang.MessageAsset
@@ -120,6 +120,9 @@ func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
 		msgToSender = lang.PracticeJoinedSuccess
 		dest = moose.PracticeWorld
 	}
+
+	track.CleanProtectionTrackable().Stop()
+	track.DoNotDisturbTrackable().Stop()
 
 	// Count the number of players in the provided transaction.
 	countWorldPlayers := func(tx *world.Tx) int {

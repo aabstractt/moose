@@ -25,13 +25,13 @@ func (Practice) Run(src cmd.Source, output *cmd.Output, tx *world.Tx) {
 		output.Error(lang.Prefix.Build() + "The practice mode is not available in this match.")
 	} else if !prac.Enabled() {
 		output.Error(lang.Prefix.Build() + "The practice mode is currently disabled.")
-	} else if part := participant.ByXUID(p.XUID()); part == nil {
+	} else if track := participant.ByXUID(p.XUID()); track == nil {
 		output.Error(lang.Prefix.Build() + "You are not registered as a participant in this match.")
-	} else if part.CleanProtectionTrackable().Running() {
+	} else if track.CleanProtectionTrackable().Running() {
 		output.Error(lang.Prefix.Build() + "You cannot do this while clean protection is active.")
 	} else {
-		part.TogglePractice()
-		prac.Submit(p, tx)
+		track.TogglePractice()
+		prac.Submit(p, track, tx)
 	}
 }
 
