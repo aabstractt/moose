@@ -38,13 +38,7 @@ func (h joinHandler) HandleJoin(p *player.Player) {
 		panic("participant/handler: sessionFromPlayer returned nil for player " + p.Name())
 	}
 
-	t := participant.ByXUID(p.XUID())
-	if t == nil {
-		t = participant.Store(p, sess)
-	} else {
-		t.ToggleOffline()
-	}
-
+	t := participant.Join(p, sess)
 	match.ResetAttributes(p)
 
 	// Teleport the player to default spawn

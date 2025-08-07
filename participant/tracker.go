@@ -317,6 +317,20 @@ func AtPracticeSize() int {
 	return count
 }
 
+func Join(p *player.Player, sess *session.Session) *Tracker {
+	t := ByXUID(p.XUID())
+	if t == nil {
+		return store(p, sess)
+	}
+
+	t.ToggleOffline()
+
+	t.sess = sess // Update the session of the participant tracker
+	t.h = p.H()   // Update the handle of the participant tracker
+
+	return t
+}
+
 func ByXUID(xuid string) *Tracker {
 	valuesMu.RLock()
 	defer valuesMu.RUnlock()
@@ -328,7 +342,7 @@ func ByXUID(xuid string) *Tracker {
 	return values[xuid]
 }
 
-func Store(p *player.Player, s *session.Session) *Tracker {
+func store(p *player.Player, s *session.Session) *Tracker {
 	valuesMu.Lock()
 	defer valuesMu.Unlock()
 
