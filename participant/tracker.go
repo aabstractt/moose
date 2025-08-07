@@ -34,6 +34,8 @@ type Tracker struct {
 	// If the participant is playing in practice mode, this will be true.
 	practice *atomic.Bool
 
+	deathInventory *DeathInventory
+
 	ffaKills  *atomic.Int64
 	ffaDeaths *atomic.Int64
 
@@ -207,6 +209,10 @@ func (t *Tracker) TogglePractice() {
 	t.dndTrackable.Stop()
 }
 
+func (t *Tracker) DeathInventory() *DeathInventory {
+	return t.deathInventory
+}
+
 func (t *Tracker) KDR() float64 {
 	if t.ffaDeaths == nil {
 		panic("participant/tracker: KDR called on a tracker without 'ffaDeaths' initialized")
@@ -337,6 +343,7 @@ func Store(p *player.Player, s *session.Session) *Tracker {
 		sess: s,
 		h:    p.H(),
 
+		staff:    atomic.NewBool(false),
 		died:     atomic.NewBool(false),
 		playing:  atomic.NewBool(false),
 		offline:  atomic.NewBool(false),
@@ -344,6 +351,8 @@ func Store(p *player.Player, s *session.Session) *Tracker {
 
 		ffaKills:  atomic.NewInt64(0),
 		ffaDeaths: atomic.NewInt64(0),
+
+		deathInventory: &DeathInventory{},
 
 		cleanProtTrackable: &CleanProtectionTrackable{},
 		dndTrackable:       &DoNotDisturbTrackable{},

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/participant"
 	"github.com/aabstractt/peex/player/context"
 	"github.com/df-mc/dragonfly/server/player"
@@ -9,17 +10,20 @@ import (
 type deathHandler struct{}
 
 func (deathHandler) HandleDeath(p *player.Player, ctx *context.DeathContext) {
-	part := participant.ByXUID(p.XUID())
-	if part == nil {
+	victimTrack := participant.ByXUID(p.XUID())
+	if victimTrack == nil {
 		panic("handler/death_handler: HandleDeath called with nil participant")
 	}
 
-	if part.Practice() {
-		part.IncrementFFADeaths()
+	if victimTrack.Practice() {
+		victimTrack.IncrementFFADeaths()
 	}
 
-	p.Inventory().Clear()
-	p.Armour().Clear()
+	if prop := match.Current(); prop == nil {
+		panic("handler/death_handler: HandleDeath called when no match is running")
+	} else if prop.Started() {
+		victimTrack.DeathInventory().Backup(p)
+	}
 
 	ctx.SetKeepInventory(false) // Disable keep inventory on death
 
@@ -28,12 +32,12 @@ func (deathHandler) HandleDeath(p *player.Player, ctx *context.DeathContext) {
 		return
 	}
 
-	killerParticipant := participant.ByXUID(killer.XUID())
-	if killerParticipant == nil {
+	killerTrack := participant.ByXUID(killer.XUID())
+	if killerTrack == nil {
 		panic("handler/death_handler: HandleDeath called with nil participant for killer")
 	}
 
-	if killerParticipant.Practice() {
-		killerParticipant.IncrementFFAKills()
+	if killerTrack.Practice() {
+		killerTrack.IncrementFFAKills()
 	}
 }
