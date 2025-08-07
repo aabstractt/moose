@@ -1,6 +1,8 @@
 package match
 
 import (
+	"math/rand"
+
 	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/participant"
@@ -15,7 +17,6 @@ import (
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/go-gl/mathgl/mgl64"
 	"go.uber.org/atomic"
-	"math/rand"
 )
 
 type Practice struct {
@@ -150,21 +151,17 @@ func (prac *Practice) Submit(p *player.Player, oldTxt *world.Tx) {
 	// The world going to queue a new transaction to add the player to the new world.
 	// This is done to ensure the player is added to the new world after the old world
 	dest.Exec(func(newTx *world.Tx) {
-		newPlayer, ok := newTx.AddEntity(p.H()).(*player.Player)
-		if !ok {
-			panic("match/practice: Submit failed to add player to new world transaction")
-		}
-
+		newTx.AddEntity(p.H())
 		if dest == moose.PracticeWorld {
-			newPlayer.Teleport(RandomSpawn(newTx, prac.WorldSize()))
-			GivePracticeAttributes(newPlayer)
+			p.Teleport(RandomSpawn(newTx, prac.WorldSize()))
+			GivePracticeAttributes(p)
 
 			// Count the online players from the new transaction,
 			// this is because the new transaction is from the practice world,
 			// and we want to count the players in the practice world.
 			counter = countWorldPlayers(newTx)
 		} else {
-			newPlayer.Teleport(dest.Spawn().Vec3Centre())
+			p.Teleport(dest.Spawn().Vec3Centre())
 		}
 
 		p.Message(msgToSender.Build())

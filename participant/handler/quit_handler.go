@@ -1,9 +1,10 @@
 package handler
 
 import (
+	"log/slog"
+
 	"github.com/aabstractt/moose/participant"
 	"github.com/df-mc/dragonfly/server/player"
-	"log/slog"
 )
 
 type quitHandler struct{}

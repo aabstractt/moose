@@ -1,9 +1,10 @@
 package participant
 
 import (
+	"time"
+
 	"github.com/aabstractt/moose/lang"
 	"github.com/df-mc/dragonfly/server/player"
-	"time"
 )
 
 type CleanProtectionTrackable struct {

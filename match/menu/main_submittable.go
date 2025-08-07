@@ -1,6 +1,8 @@
 package menu
 
 import (
+	_ "unsafe" // For go:linkname
+
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/match/scenario"
@@ -10,7 +12,6 @@ import (
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/session"
-	_ "unsafe" // For go:linkname
 )
 
 var (

@@ -1,12 +1,13 @@
 package cmd
 
 import (
+	"time"
+
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
 	"github.com/df-mc/dragonfly/server/cmd"
 	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/world"
-	"time"
 )
 
 type MatchHeal struct {

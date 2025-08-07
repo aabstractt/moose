@@ -2,6 +2,10 @@ package match
 
 import (
 	"errors"
+	"strconv"
+	"sync"
+	"time"
+
 	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/participant"
@@ -10,9 +14,6 @@ import (
 	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/world"
 	"go.uber.org/atomic"
-	"strconv"
-	"sync"
-	"time"
 )
 
 var (

@@ -2,6 +2,10 @@ package participant
 
 import (
 	"errors"
+	"iter"
+	"maps"
+	"sync"
+
 	"github.com/aabstractt/moose"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/player"
@@ -9,9 +13,6 @@ import (
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/go-gl/mathgl/mgl64"
 	"go.uber.org/atomic"
-	"iter"
-	"maps"
-	"sync"
 )
 
 type Tracker struct {

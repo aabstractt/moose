@@ -1,6 +1,10 @@
 package handler
 
 import (
+	"strings"
+	"time"
+	_ "unsafe"
+
 	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
@@ -12,9 +16,6 @@ import (
 	"github.com/df-mc/dragonfly/server/player/scoreboard"
 	"github.com/df-mc/dragonfly/server/session"
 	"go.uber.org/atomic"
-	"strings"
-	"time"
-	_ "unsafe"
 )
 
 type joinHandler struct {

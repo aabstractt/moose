@@ -2,7 +2,6 @@ package lang
 
 import (
 	"fmt"
-	"gopkg.in/yaml.v3"
 	"log/slog"
 	"math"
 	"os"
@@ -10,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"gopkg.in/yaml.v3"
 )
 
 var (
@@ -269,21 +270,7 @@ func (msgAsset MessageAsset) Build(replacements ...any) string {
 }
 
 func (msgAsset MessageAsset) BuildMany(replacements ...any) []string {
-	if msgAsset.content == "" {
-		return []string{fmt.Sprintf(defaultMissingKey, msgAsset.path)}
-	}
-
-	if len(msgAsset.params) > len(replacements) {
-		panic(fmt.Sprintf("lang/message_asset > %s: not enough replacements provided for parameters. Expected %d, got %d", msgAsset.path, len(msgAsset.params), len(replacements)))
-	}
-
-	var replacers []string
-	for i, param := range msgAsset.params {
-		replacers = append(replacers, fmt.Sprintf("<%s>", param))
-		replacers = append(replacers, fmt.Sprint(replacements[i]))
-	}
-
-	return strings.Split(strings.NewReplacer(replacers...).Replace(msgAsset.content), "\n")
+	return strings.Split(msgAsset.Build(replacements), "\n")
 }
 
 func msg(path string) string {

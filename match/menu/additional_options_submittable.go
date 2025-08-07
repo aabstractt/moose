@@ -2,6 +2,8 @@ package menu
 
 import (
 	"errors"
+	"time"
+
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/participant"
@@ -11,7 +13,6 @@ import (
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/sandertv/gophertunnel/minecraft/text"
-	"time"
 )
 
 var (

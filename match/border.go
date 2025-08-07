@@ -1,10 +1,11 @@
 package match
 
 import (
+	"time"
+
 	"github.com/aabstractt/moose/lang"
 	"github.com/df-mc/dragonfly/server/world"
 	"go.uber.org/atomic"
-	"time"
 )
 
 type Border struct {

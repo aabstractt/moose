@@ -1,6 +1,8 @@
 package handler
 
 import (
+	_ "unsafe"
+
 	"github.com/aabstractt/moose/participant"
 	"github.com/bedrock-gophers/intercept/intercept"
 	"github.com/df-mc/dragonfly/server/player"
@@ -9,7 +11,6 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 	"github.com/sandertv/gophertunnel/minecraft/text"
-	_ "unsafe"
 )
 
 type packetHandler struct{ intercept.Handler }

@@ -1,12 +1,13 @@
 package board
 
 import (
+	"time"
+
 	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/participant"
 	"github.com/df-mc/dragonfly/server/session"
-	"time"
 )
 
 type PracticeLayout struct {
