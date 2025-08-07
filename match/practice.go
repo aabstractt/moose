@@ -9,6 +9,7 @@ import (
 	"github.com/aabstractt/peex/player/context"
 	"github.com/df-mc/dragonfly/server/block"
 	"github.com/df-mc/dragonfly/server/block/cube"
+	"github.com/df-mc/dragonfly/server/block/model"
 	"github.com/df-mc/dragonfly/server/entity"
 	"github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/item/enchantment"
@@ -190,36 +191,37 @@ func (prac *Practice) HandleRespawn(part *participant.Tracker, p *player.Player,
 // It generates random coordinates within the world size and ensures the spawn point is above the highest block at that position.
 // The coordinates are adjusted to be in the center of a block, and the y-coordinate is set to be just above the highest block at that position.
 // The function uses the provided transaction to access the world data and determine the highest block at the generated coordinates.
-func RandomSpawn(tx *world.Tx, worldSize uint32) mgl64.Vec3 {
-	x := rand.Intn(int(worldSize))
+func RandomSpawn(tx *world.Tx, radius uint32) mgl64.Vec3 {
+	x := rand.Intn(int(radius))
 	if rand.Intn(2) == 0 {
 		x = -x
 	}
 
-	z := rand.Intn(int(worldSize))
+	z := rand.Intn(int(radius))
 	if rand.Intn(2) == 0 {
 		z = -z
 	}
 
 	pos := cube.Pos{x, tx.HighestBlock(x, z) + 1, z}
-	b := tx.Block(pos)
-	if _, ok := b.(block.Air); ok {
-		return pos.Vec3Centre()
-	} else if _, ok := b.(block.Water); ok {
-		return pos.Vec3Centre()
-	} else if _, ok := b.(world.Liquid); ok {
-		return pos.Vec3Centre()
-	} else if _, ok := b.(block.Lava); ok {
-		return pos.Vec3Centre()
-	} else if _, ok := b.(block.Flower); ok {
-		return pos.Vec3Centre()
-	} else if _, ok := b.(block.DoubleFlower); ok {
-		return pos.Vec3Centre()
-	} else if _, ok := b.(block.DoubleTallGrass); ok {
+	if validatePosition(tx, pos) {
 		return pos.Vec3Centre()
 	}
 
-	return RandomSpawn(tx, worldSize)
+	return RandomSpawn(tx, radius) // Retry if the position is not valid
+}
+
+func validatePosition(tx *world.Tx, pos cube.Pos) bool {
+	if _, ok := tx.Block(pos.Side(cube.FaceDown)).(world.Liquid); ok {
+		return false
+	}
+
+	// Check if the block is solid
+	// If it is solid, try again
+	if _, ok := tx.Block(pos).Model().(model.Solid); ok {
+		return false
+	}
+
+	return true
 }
 
 func ResetAttributes(p *player.Player) {

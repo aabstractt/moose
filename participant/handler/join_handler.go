@@ -111,6 +111,7 @@ func Inject(conf board.LayoutConfig) {
 	peexPlayer.HurtRegistry().Store(hurtHandler{}, peex.HighestPriority)
 	peexPlayer.ChatRegistry().Store(chatHandler{}, peex.HighestPriority)
 	peexPlayer.QuitRegistry().Store(quitHandler{}, peex.NormalPriority)
+	peexPlayer.MoveRegistry().Store(moveHandler{}, peex.NormalPriority)
 
 	for p := range moose.Srv.Accept() {
 		peexPlayer.Inject(moose.Srv, p)

@@ -1,10 +1,14 @@
 package match
 
 import (
+	"math"
 	"time"
 
+	"github.com/aabstractt/moose"
 	"github.com/aabstractt/moose/lang"
+	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/go-gl/mathgl/mgl64"
 	"go.uber.org/atomic"
 )
 
@@ -182,6 +186,35 @@ func (b *Border) Shrink() {
 	b.nextShrinkAt = time.Now().Add(b.firstShrinkAt)
 }
 
+func (b *Border) Edges(to mgl64.Vec3, w *world.World) []cube.Pos {
+	var edges []cube.Pos
+
+	var worldSize int
+	if w == moose.PracticeWorld {
+		worldSize = 100
+	} else {
+		worldSize = int(b.CurrentSize())
+	}
+
+	closestX := Closest(int(to.X()), worldSize)
+	closestZ := Closest(int(to.Z()), worldSize)
+
+	for x := math.Max(float64(-worldSize), to.X()-5); x <= math.Min(float64(worldSize), to.X()+5); x++ {
+		edges = append(edges, cube.Pos{int(x), 0, closestZ})
+	}
+
+	for z := math.Max(float64(-worldSize), to.Z()-5); z <= math.Min(float64(worldSize), to.Z()+5); z++ {
+		edges = append(edges, cube.Pos{closestX, 0, int(z)})
+	}
+
+	return edges
+}
+
+// Inside returns whether a position is inside the border.
+func (b *Border) Inside(pos cube.Pos, radius int) bool {
+	return pos.X() <= radius && pos.Z() <= radius && pos.X() >= -radius && pos.Z() >= -radius
+}
+
 func (b *Border) Board() string {
 	if b.NextSize() == 0 {
 		return lang.BoardBorderWithoutRemaining.Build(20)
@@ -193,4 +226,12 @@ func (b *Border) Board() string {
 	}
 
 	return lang.BoardBorderWithRemaining.Build(b.CurrentSize(), lang.NiceBorderTime(remaining))
+}
+
+func Closest(value int, size int) int {
+	if math.Abs(float64(value-(-size))) < math.Abs(float64(value-size)) {
+		return -size
+	}
+
+	return size
 }

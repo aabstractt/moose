@@ -2,6 +2,7 @@ package match
 
 import (
 	"errors"
+	"log/slog"
 	"strconv"
 	"sync"
 	"time"
@@ -10,9 +11,13 @@ import (
 	"github.com/aabstractt/moose/lang"
 	"github.com/aabstractt/moose/participant"
 	"github.com/aabstractt/moose/team"
+	"github.com/df-mc/dragonfly/server/block"
+	"github.com/df-mc/dragonfly/server/block/cube"
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/world"
+	"github.com/df-mc/dragonfly/server/world/sound"
+	"github.com/go-gl/mathgl/mgl64"
 	"go.uber.org/atomic"
 )
 
@@ -538,4 +543,178 @@ func (prop *Properties) Heal(tx *world.Tx) error {
 	}
 
 	return nil
+}
+
+func (prop *Properties) MustBeInside(p *player.Player, newPos cube.Pos, size int) {
+	if prop.b == nil {
+		panic("match/properties: MustBeInside called on a Properties without 'b' initialized")
+	}
+
+	if prop.prac == nil {
+		panic("match/properties: MustBeInside called on a Properties without 'prac' initialized")
+	}
+
+	if prop.b.Inside(newPos, size) {
+		return
+	}
+
+	additional := 3
+
+	newX := newPos.X()
+	if newX >= size {
+		newX = size - additional
+	} else if newX <= -size {
+		newX = -size + additional
+	}
+
+	newZ := newPos.Z()
+	if newZ >= size {
+		newZ = size - additional
+	} else if newZ <= -size {
+		newZ = -size + additional
+	}
+
+	p.PlaySound(sound.Explosion{})
+	p.Message(lang.Colour("&u&l│&r&c") + " You are outside the border! Teleporting you to the nearest inside position...")
+
+	p.Teleport(mgl64.Vec3{float64(newX), float64(p.Tx().HighestBlock(newX, newZ) + 1), float64(newZ)})
+}
+
+func (prop *Properties) BuildBedrock(w *world.World, blocksHigh, radius int) {
+	if prop.b == nil {
+		panic("match/properties: BuildBedrock called on a Properties without 'b' initialized")
+	}
+
+	if prop.prac == nil {
+		panic("match/properties: BuildBedrock called on a Properties without 'prac' initialized")
+	}
+
+	now := time.Now()
+
+	wg := sync.WaitGroup{}
+	for y := 0; y <= blocksHigh; y++ {
+		wg.Add(1)
+
+		go func() {
+			w.Exec(func(tx *world.Tx) {
+				buildByPhase(tx, 0, radius)
+				wg.Done()
+			})
+		}()
+	}
+
+	go func() {
+		wg.Wait()
+		slog.Info("Bedrock border built", "duration", time.Since(now))
+	}()
+}
+
+func buildByPhase(tx *world.Tx, phase, radius int) {
+	if phase <= 3 {
+		var (
+			minZ int
+			maxZ int
+			x    int
+		)
+		if phase == 0 || phase == 1 {
+			x = -radius
+		} else {
+			x = radius
+		}
+
+		if phase == 0 || phase == 2 {
+			minZ = -radius
+			maxZ = 0
+		} else {
+			minZ = 0
+			maxZ = radius
+		}
+
+		for z := minZ; z <= maxZ; z++ {
+			figureOutBlockToMakeBedrock(tx, x, z)
+		}
+	} else {
+		var (
+			minX int
+			maxX int
+			z    int
+		)
+
+		if phase == 4 || phase == 5 {
+			z = -radius
+		} else {
+			z = radius
+		}
+
+		if phase == 4 || phase == 6 {
+			minX = -radius
+			maxX = 0
+		} else {
+			minX = 0
+			maxX = radius
+		}
+
+		for x := minX; x <= maxX; x++ {
+			figureOutBlockToMakeBedrock(tx, x, z)
+		}
+	}
+
+	if phase < 7 {
+		buildByPhase(tx, phase+1, radius)
+	}
+}
+
+func figureOutBlockToMakeBedrock(tx *world.Tx, x, z int) {
+	pos := cube.Pos{x, tx.HighestBlock(x, z), z}
+
+	canBePlaced := func(b world.Block) bool {
+		if _, ok := b.(block.Log); ok {
+			return false // Do not place bedrock on logs
+		} else if _, ok := b.(block.Leaves); ok {
+			return false
+		} else if _, ok := b.(block.Water); ok {
+			return false // Do not place bedrock on water
+		} else if _, ok := b.(block.Lava); ok {
+			return false // Do not place bedrock on lava
+		} else if _, ok := b.(block.Air); ok {
+			return false // Do not place bedrock on air
+		} else if _, ok := b.(block.DoubleTallGrass); ok {
+			return false // Do not place bedrock on double tall grass
+		} else if _, ok := b.(block.DoubleFlower); ok {
+			return false
+		} else if _, ok := b.(block.Flower); ok {
+			return false // Do not place bedrock on flowers
+		} else if _, ok := b.(block.PinkPetals); ok {
+			return false // Do not place bedrock on pink petals
+		} else if _, ok := b.(block.Snow); ok {
+			return false
+		} else if _, ok := b.(block.Cactus); ok {
+			return false
+		} else if _, ok := b.(block.SugarCane); ok {
+			return false // Do not place bedrock on sugar cane
+		} else if _, ok := b.(block.BlueIce); ok {
+			return false // Do not place bedrock on blue ice
+		} else if _, ok := b.(block.PackedIce); ok {
+			return false // Do not place bedrock on packed ice
+		}
+
+		return true
+	}
+
+	for !canBePlaced(tx.Block(pos)) && pos.Y() > 0 {
+		pos = pos.Sub(cube.Pos{0, 1, 0}) // Move down until we find a block that is not blocked
+		if pos.Y() <= 0 {
+			return // If we reach the bottom, stop
+		}
+
+		if _, ok := tx.Block(pos).(block.Water); ok {
+			break
+		}
+	}
+
+	if pos.Y() <= 0 {
+		return
+	}
+
+	tx.SetBlock(pos.Add(cube.Pos{0, 2, 0}), block.Bedrock{}, nil)
 }

@@ -22,7 +22,10 @@ type Tracker struct {
 	sess *session.Session    // The gophertunnel connection session of the participant, if it exists. It helps to manage packet sending and receiving.
 	h    *world.EntityHandle // The handle of the participant in the world. It is used to track the participant's entity in the world.
 
-	died *atomic.Bool // If the participant has died in the match, this will be true. It is used to track whether the participant is still active in the match.
+	// If the participant is a staff member, this will be true. It is used to track whether the participant has staff privileges.
+	staff *atomic.Bool
+	// If the participant has died in the match, this will be true. It is used to track whether the participant is still active in the match.
+	died *atomic.Bool
 	// If the participant is already scattered, this will be true.
 	// It is used to track whether the participant has been scattered in the match.
 	playing *atomic.Bool
@@ -114,6 +117,15 @@ func (t *Tracker) ApplyMatchAttributes(pos mgl64.Vec3, foodAmount int, newTx *wo
 	return nil
 }
 
+// Staff returns whether the participant is a staff member.
+func (t *Tracker) Staff() bool {
+	if t.staff == nil {
+		panic("participant/tracker: Staff called on a tracker without 'staff' initialized")
+	}
+
+	return t.staff.Load()
+}
+
 // Died returns whether the participant has died in the match.
 func (t *Tracker) Died() bool {
 	if t.died == nil {
@@ -160,6 +172,10 @@ func (t *Tracker) ToggleOffline() {
 
 	t.offline.Store(!t.offline.Load())
 	t.practice.Store(false) // When toggling offline, also toggle practice mode off.
+}
+
+func (t *Tracker) Spectating() bool {
+	return (t.Died() || !t.Playing()) && !t.Practice()
 }
 
 // Practice returns whether the participant is currently playing in practice mode.

@@ -45,13 +45,16 @@ func main() {
 
 	moose.SpawnWorld = moose.Srv.World()
 
+	m := match.Current()
 	if w, err := moose.LoadWorld("practice"); err != nil {
 		panic("world: " + err.Error())
 	} else {
+		slog.Info("Building bedrock border for practice world")
+
+		m.BuildBedrock(w, 100, int(m.Practice().WorldSize()))
+
 		moose.PracticeWorld = w
 	}
-
-	m := match.Current()
 
 	t := time.NewTicker(50 * time.Millisecond)
 	go func() {
