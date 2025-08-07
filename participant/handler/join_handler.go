@@ -104,12 +104,13 @@ func Inject(conf board.LayoutConfig) {
 		peex.NormalPriority,
 	)
 
+	peexPlayer.BlockBreakRegistry().Store(blockBreakHandler{}, peex.NormalPriority)
 	peexPlayer.FoodLossRegistry().Store(foodLossHandler{}, peex.NormalPriority)
 	peexPlayer.RespawnRegistry().Store(respawnHandler{}, peex.NormalPriority)
 	peexPlayer.DeathRegistry().Store(deathHandler{}, peex.NormalPriority)
-	peexPlayer.QuitRegistry().Store(quitHandler{}, peex.NormalPriority)
 	peexPlayer.HurtRegistry().Store(hurtHandler{}, peex.HighestPriority)
 	peexPlayer.ChatRegistry().Store(chatHandler{}, peex.HighestPriority)
+	peexPlayer.QuitRegistry().Store(quitHandler{}, peex.NormalPriority)
 
 	for p := range moose.Srv.Accept() {
 		peexPlayer.Inject(moose.Srv, p)

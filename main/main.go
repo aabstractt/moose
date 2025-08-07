@@ -13,10 +13,12 @@ import (
 	"github.com/aabstractt/moose/match"
 	"github.com/aabstractt/moose/match/board"
 	mcmd "github.com/aabstractt/moose/match/cmd"
+	whandler "github.com/aabstractt/moose/match/handler"
 	"github.com/aabstractt/moose/match/scenario"
 	"github.com/aabstractt/moose/participant"
 	phandler "github.com/aabstractt/moose/participant/handler"
 	tcmd "github.com/aabstractt/moose/team/cmd"
+	peexWorld "github.com/aabstractt/peex/world"
 	"github.com/bedrock-gophers/intercept/intercept"
 	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/player"
@@ -98,6 +100,7 @@ func main() {
 	scenario.Inject()
 	// Inject the handlers for player
 	phandler.Inject(board.Read())
+	whandler.Inject()
 }
 
 func tickStarting(prop *match.Properties) error {
@@ -136,6 +139,7 @@ func startScatter(prop *match.Properties) error {
 	} else {
 		prop.MarkScattering()
 		moose.MatchWorld = w
+		peexWorld.Apply(w)
 
 		moose.PracticeWorld.Exec(func(tx *world.Tx) {
 			prac := prop.Practice()

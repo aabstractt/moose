@@ -2,6 +2,10 @@ package moose
 
 import (
 	"fmt"
+	"log/slog"
+	"os"
+
+	"github.com/aabstractt/moose/lang"
 	world2 "github.com/aabstractt/peex/world"
 	"github.com/df-mc/dragonfly/server"
 	"github.com/df-mc/dragonfly/server/entity"
@@ -9,8 +13,6 @@ import (
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/df-mc/dragonfly/server/world/mcdb"
 	"go.uber.org/atomic"
-	"log/slog"
-	"os"
 )
 
 var (
@@ -67,6 +69,6 @@ func LoadWorld(name string) (*world.World, error) {
 
 func GoldenHead() item.Stack {
 	return item.NewStack(item.GoldenApple{}, 1).
-		WithCustomName("&r&g&lGolden Head").
+		WithCustomName(lang.Colour("&r&g&lGolden Head")).
 		WithValue("Head", true)
 }
